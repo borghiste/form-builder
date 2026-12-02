@@ -11,17 +11,15 @@ class FormEntryController extends Controller
 {
     use AuthorizesRequests;
 
-    public function deleteFormEntry(Request $request, FormSubmission $entry)
+    public function deleteFormEntry(FormSubmission $entry)
     {
         $entry->loadMissing('form');
 
-        if (
-            !$entry->form
-            || $request->user()->organization_id !== $entry->form->organization_id
-            || !in_array($request->user()->role, ['owner', 'admin', 'editor'], true)
-        ) {
-            abort(403);
+        if (!$entry->form) {
+            abort(404);
         }
+
+        $this->authorize('deleteEntry', $entry->form);
 
         $entry->delete();
 

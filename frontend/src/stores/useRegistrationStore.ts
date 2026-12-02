@@ -8,7 +8,7 @@ type RegistrationState = {
   organization_name: string;
   password: string;
   password_confirmation: string;
-  acceptedTerms: boolean;
+  accepted_terms: boolean;
   token: string;
   loading: boolean;
   error: string | null;
@@ -30,7 +30,7 @@ export const useRegistration = create<RegistrationState>((set, get) => ({
   organization_name: '',
   password: '',
   password_confirmation: '',
-  acceptedTerms: false,
+  accepted_terms: false,
   token: '',
   loading: false,
   error: null,
@@ -45,7 +45,7 @@ export const useRegistration = create<RegistrationState>((set, get) => ({
       organization_name,
       password,
       password_confirmation,
-      acceptedTerms,
+      accepted_terms,
       token,
     } = get();
     const invitationToken = tokenOverride ?? token;
@@ -64,6 +64,7 @@ export const useRegistration = create<RegistrationState>((set, get) => ({
             name: owner_name,
             email,
             password,
+            password_confirmation,
           }
         : {
             owner_name,
@@ -71,7 +72,7 @@ export const useRegistration = create<RegistrationState>((set, get) => ({
             organization_name,
             password,
             password_confirmation,
-            acceptedTerms,
+            accepted_terms,
           };
 
       const res = await fetch(endpoint, {

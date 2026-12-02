@@ -7,6 +7,7 @@ use App\Http\Controllers\FormEntryController;
 use App\Http\Controllers\FormListController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\RegisterController;
+use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,20 +17,22 @@ use Illuminate\Support\Facades\Route;
 */
 
 // First sign up: creates the user and the associated organization
-Route::post('register', [AuthController::class, 'registerUser']);
+Route::middleware('throttle:5,1')->post('register', [AuthController::class, 'registerUser']);
 
 // Registration through an invitation
-Route::post('register-invitation', [RegisterController::class, 'registerInvitation']);
+Route::middleware('throttle:5,1')->post('register-invitation', [RegisterController::class, 'registerInvitation']);
+
+Route::middleware('throttle:3,1')->post('request-new-magic-link', [AuthController::class, 'requestNewMagicLink']);
 
 // Authentication
-Route::middleware('web')->post('login', [AuthController::class, 'login'])->name('login');
+Route::middleware(['web', 'throttle:5,1'])->post('login', [AuthController::class, 'login'])->name('login');
 
 /*
 |--------------------------------------------------------------------------
 | Protected routes (auth:sanctum)
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function () {
 
     // Current user
     Route::get('user', [AuthController::class, 'getAuthenticatedUser']);
@@ -48,13 +51,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/', [FormController::class, 'createNewForm']);
         Route::get('/entries', [FormEntriesController::class, 'getAllFormsEntries']);
         Route::delete('/entries/{entry}', [FormEntryController::class, 'deleteFormEntry']);
-        Route::get('/{id}', [FormController::class, 'getForm']);
+        Route::get('/{form}', [FormController::class, 'getForm']);
         Route::put('/{form}', [FormController::class, 'updateForm']);
-        Route::delete('/{formId}', [FormListController::class, 'deleteForm']);
+        Route::delete('/{form}', [FormListController::class, 'deleteForm']);
 
     // entries
         Route::get('/{form}/entries', [FormEntriesController::class, 'getFormsEntriesByForm']);
         Route::post('/{form}/entries', [FormEntryController::class, 'submitFormEntry']);
-        Route::delete('/api/forms/entries/${entryId}', [FormEntriesController::class, 'deleteFormEntry']);
     });
 });

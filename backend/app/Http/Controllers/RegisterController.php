@@ -6,6 +6,9 @@ use App\Models\Invitation;
 use App\Models\User;
 use App\Services\RegistrationService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class RegisterController extends Controller
 {
@@ -42,46 +45,56 @@ class RegisterController extends Controller
             'token' => 'required|string',
             'name' => 'required|string',
             'email' => 'required|email',
-            'password' => 'required|min:8',
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)
+                    ->letters()
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols()
+                    ->uncompromised(),
+            ],
         ]);
 
-        $invitation = Invitation::where('token', $validated['token'])
-            ->where('status', 'pending')
-            ->first();
+        $user = DB::transaction(function () use ($validated) {
+            $invitation = Invitation::where('token', $validated['token'])
+                ->where('status', 'pending')
+                ->lockForUpdate()
+                ->first();
 
-        if (!$invitation) {
-            return response()->json([
-                'message' => 'Invitation not found or already used.'
-            ], 422);
-        }
+            if (!$invitation) {
+                abort(422, 'Invitation not found or already used.');
+            }
 
-        if (!$invitation->expires_at || $invitation->expires_at->isPast()) {
-            return response()->json([
-                'message' => 'Invitation expired'
-            ], 422);
-        }
+            if (!$invitation->expires_at || $invitation->expires_at->isPast()) {
+                abort(422, 'Invitation expired');
+            }
 
-        if (strtolower($invitation->email) !== strtolower($validated['email'])) {
-            return response()->json([
-                'message' => "Email doesn't match the invitation."
-            ], 422);
-        }
+            if (strtolower($invitation->email) !== strtolower($validated['email'])) {
+                abort(422, "Email doesn't match the invitation.");
+            }
 
-        $user = User::create([
-            'organization_id' => $invitation->organization_id,
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => bcrypt($validated['password']),
-            'role' => $invitation->role,
-            'is_active' => true,
-            'invited_by' => $invitation->invited_by,
-        ]);
+            $user = User::create([
+                'organization_id' => $invitation->organization_id,
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role' => $invitation->role,
+                'is_active' => true,
+                'invited_by' => $invitation->invited_by,
+                'email_verified_at' => now(),
+            ]);
 
-        $invitation->update([
-            'user_id' => $user->id,
-            'status' => 'accepted',
-            'accepted_at' => now(),
-        ]);
+            $invitation->update([
+                'user_id' => $user->id,
+                'status' => 'accepted',
+                'accepted_at' => now(),
+            ]);
+
+            return $user;
+        });
 
         return response()->json(['user' => $user], 201);
     }

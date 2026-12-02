@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('email');
             $table->string('password');
-            $table->enum('role', ['owner', 'admin', 'editor', 'viewer'])->default('editor');
+            $table->enum('role', ['owner', 'admin', 'user']);
             
             $table->boolean('is_active')->default(true);
             $table->foreignId('invited_by')->nullable()->constrained('users')->onDelete('set null');

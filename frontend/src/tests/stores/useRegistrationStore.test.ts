@@ -14,7 +14,7 @@ describe('useRegistrationStore', () => {
       organization_name: '',
       password: '',
       password_confirmation: '',
-      acceptedTerms: false,
+      accepted_terms: false,
       token: '',
       loading: false,
       error: null,
@@ -32,14 +32,14 @@ describe('useRegistrationStore', () => {
     expect(result.current.email).toBe('mario@example.com');
   });
 
-  it('setField updates acceptedTerms as boolean', () => {
+  it('setField updates accepted_terms as boolean', () => {
     const { result } = renderHook(() => useRegistration());
 
     act(() => {
-      result.current.setField('acceptedTerms', true);
+      result.current.setField('accepted_terms', true);
     });
 
-    expect(result.current.acceptedTerms).toBe(true);
+    expect(result.current.accepted_terms).toBe(true);
   });
 
   it('set loading on false when async call succeed', async () => {
@@ -93,6 +93,7 @@ describe('useRegistrationStore', () => {
       result.current.setField('owner_name', 'New Member');
       result.current.setField('email', 'newmember@example.com');
       result.current.setField('password', 'password123');
+      result.current.setField('password_confirmation', 'password123');
     });
 
     await act(async () => {
@@ -108,6 +109,7 @@ describe('useRegistrationStore', () => {
           name: 'New Member',
           email: 'newmember@example.com',
           password: 'password123',
+          password_confirmation: 'password123',
         }),
       }),
     );

@@ -14,7 +14,7 @@ class LoginService
      public function login($request, array $credentials)
      {
         
-        if(!Auth::attempt($credentials)) {
+        if(!Auth::attempt($credentials + ['is_active' => true])) {
             throw new AuthenticationException('Invalid credentials');
         }
    

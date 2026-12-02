@@ -74,6 +74,7 @@ describe('Invitation registration flow', () => {
             name: 'New Member',
             email: 'newmember@example.com',
             password: 'password123',
+            password_confirmation: 'password123',
           }),
         }),
       );

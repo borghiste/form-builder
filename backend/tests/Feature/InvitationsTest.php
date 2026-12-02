@@ -26,7 +26,7 @@ class InvitationsTest extends TestCase
             'invitations' => [
                 [
                 'email' => 'ter@jhg.u',
-                'role' => 'viewer',
+                'role' => 'user',
                 'message' => 'ciao'
                 ]
             ]
@@ -37,7 +37,7 @@ class InvitationsTest extends TestCase
 
         $this->assertDatabaseHas('invitations', [
             'email' => 'ter@jhg.u',
-            'role' => 'viewer',
+            'role' => 'user',
             'message' => 'ciao',
             'invited_by' => $user->id
         ]);
@@ -157,7 +157,8 @@ public function test_expired_token_is_rejected(): void
           'token'    => 'valid-token',
           'email'    => 'sbagliato@example.com',
           'name'     => 'Mario',
-          'password' => 'password123',
+          'password' => 'G7#mK2!pQ9$vL4@',
+          'password_confirmation' => 'G7#mK2!pQ9$vL4@',
       ])
       ->assertStatus(422)
       ->assertJson(['message' => "Email doesn't match the invitation."]);
@@ -178,7 +179,8 @@ public function test_expired_token_is_rejected(): void
          'token'    => 'valid-token',
          'email'    => 'giusto@example.com',
          'name'     => 'Mario Rossi',
-         'password' => 'password123',
+         'password' => 'G7#mK2!pQ9$vL4@',
+         'password_confirmation' => 'G7#mK2!pQ9$vL4@',
      ])
      ->assertStatus(201)
      ->assertJsonStructure(['user' => ['id', 'name', 'email']]);
@@ -224,7 +226,8 @@ public function test_expired_token_is_rejected(): void
          'token' => 'pending-valid-token',
          'email' => 'giusto@example.com',
          'name' => 'Luigi Verdi',
-         'password' => 'password123',
+         'password' => 'G7#mK2!pQ9$vL4@',
+         'password_confirmation' => 'G7#mK2!pQ9$vL4@',
      ])
      ->assertStatus(422)
      ->assertJson(['message' => 'Invitation expired']);
@@ -238,7 +241,7 @@ public function test_expired_token_is_rejected(): void
          'invited_by' => $inviter->id,
          'user_id' => $inviter->id,
          'email' => 'newmember@example.com',
-         'role' => 'viewer',
+         'role' => 'user',
          'status' => 'pending',
          'token' => 'flow-token-123',
          'expires_at' => now()->addDays(3),
@@ -264,7 +267,8 @@ public function test_expired_token_is_rejected(): void
          'token' => 'flow-token-123',
          'name' => 'New Member',
          'email' => 'newmember@example.com',
-         'password' => 'password123',
+         'password' => 'G7#mK2!pQ9$vL4@',
+         'password_confirmation' => 'G7#mK2!pQ9$vL4@',
      ])->assertStatus(201)
        ->assertJsonPath('user.email', 'newmember@example.com')
        ->assertJsonPath('user.organization_id', $invitation->organization_id);

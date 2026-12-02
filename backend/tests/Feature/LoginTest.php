@@ -71,6 +71,32 @@ class LoginTest extends TestCase
             ->assertJsonPath('message', 'Invalid credentials');
     }
 
+    public function test_inactive_user_cannot_log_in(): void
+    {
+        $user = $this->createUser();
+        $user->update(['is_active' => false]);
+
+        $this->postJson('/api/login', [
+            'email' => 'john@acme.com',
+            'password' => 'password123',
+        ])
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Invalid credentials');
+
+        $this->assertGuest();
+    }
+
+    public function test_deactivated_user_cannot_use_an_existing_session(): void
+    {
+        $user = $this->createUser();
+        $this->actingAs($user, 'sanctum');
+        $user->update(['is_active' => false]);
+
+        $this->getJson('/api/user')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Account is disabled.');
+    }
+
     public function test_login_validates_required_fields(): void
     {
         $response = $this->postJson('/api/login', [

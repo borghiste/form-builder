@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('organization_id')->constrained()->onDelete('cascade');
             $table->foreignId('invited_by')->constrained('users')->onDelete('cascade');
             $table->string('email');
-            $table->enum('role', ['admin', 'editor', 'viewer'])->default('editor');
+            $table->enum('role', ['admin', 'user']);
             $table->string('message')->nullable();
             $table->string('token')->unique();
             $table->enum('status', ['pending', 'accepted', 'revoked'])->default('pending');
