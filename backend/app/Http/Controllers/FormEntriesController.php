@@ -14,6 +14,8 @@ class FormEntriesController extends Controller
 
     public function getAllFormsEntries(Request $request)
     {
+        $this->authorize('viewAnyEntries', Form::class);
+
         $entries = FormSubmission::query()
             ->whereHas('form', fn ($query) =>
                 $query->where('organization_id', $request->user()->organization_id)
@@ -39,15 +41,5 @@ class FormEntriesController extends Controller
             'form_id' => $form->id,
             'entries' => $entries,
         ]);
-    }
-
-    public function deleteFormEntry($entryId)
-    {
-        $entry = FormSubmission::findOrFail($entryId);
-        
-        $entry->delete();
-
-        return response()->json(['message' => 'entry deleted successfully']);
-
     }
 }

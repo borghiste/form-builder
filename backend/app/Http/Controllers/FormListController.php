@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Form;
 use App\Models\FormField;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\DB;
 
 class FormListController extends Controller
 {
+    use AuthorizesRequests;
     // Get forms list from database
     public function getFormList(Request $request){
         $forms = Form::with('formFields')
@@ -17,11 +20,14 @@ class FormListController extends Controller
 
 
     // Delete form and its related fields from database
-    public function deleteForm($formId){
-        $form = Form::findOrFail($formId);
-        $formFields = FormField::where('form_id', $formId)->get();
+    public function deleteForm( Form $form){
+        $this->authorize('delete', $form);
+
+        DB::transaction(function () use ($form) {
+        $form->formFields()->delete();
         $form->delete();
-        $formFields->each->delete();
+        });
+
         return response()->json(['message' => 'Form deleted']);
     }
 

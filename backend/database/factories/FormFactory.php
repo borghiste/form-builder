@@ -28,6 +28,7 @@ class FormFactory extends Factory
             'description' => $this->faker->paragraph(),
 
             'organization_id' => Organization::factory(),
+            'created_by' => User::factory(),
         ];
     }
 }

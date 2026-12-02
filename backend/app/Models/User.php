@@ -103,9 +103,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->role === 'editor';
     }
 
-    public function isViewer(): bool
+    public function isUser(): bool
     {
-        return $this->role === 'viewer';
+        return $this->role === 'user';
     }
 
     public function canManageTeam(): bool
@@ -120,7 +120,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function canCreateForms(): bool
     {
-        return in_array($this->role, ['owner', 'admin', 'editor']);
+        return in_array($this->role, ['owner', 'admin']);
     }
 
     public function canEditForm(Form $form): bool

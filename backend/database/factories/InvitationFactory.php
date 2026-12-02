@@ -31,7 +31,7 @@ class InvitationFactory extends Factory
                 'email' => $this->faker->unique()->safeEmail(),
             ]),
             'email' => $this->faker->unique()->safeEmail(),
-            'role' => $this->faker->randomElement(['viewer', 'admin']),
+            'role' => $this->faker->randomElement(['user', 'admin']),
             'message' => $this->faker->sentence(),
             'token' => \App\Models\Invitation::generateToken(),
             'status' => 'pending',

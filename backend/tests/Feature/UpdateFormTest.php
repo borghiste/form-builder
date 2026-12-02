@@ -295,14 +295,15 @@ public function test_update_form_rejects_long_description(): void
 
 public function test_update_form_without_permission_is_forbidden(): void
 {
-    $owner = User::factory()->create();
     $otherUser = User::factory()->create([
-        'organization_id' => Organization::factory()->create()->id,
+        'organization_id' => $this->user->organization_id,
+        'role' => 'user',
     ]);
 
     $form = $this->createOwnForm([
         'name'            => 'old name',
         'description'     => 'old description',
+        
         
     ]);
 
@@ -370,22 +371,45 @@ public function test_update_form_with_identical_data_succeeds(): void
 
 public function test_update_form_requires_admin_role(): void
 {
-    $viewer = User::factory()->create([
+    $user = User::factory()->create([
         'organization_id' => $this->user->organization_id,  
-        'role' => 'viewer'
+        'role' => 'user'
         
         
     ]);
 
     $form = $this->createOwnForm(['name' => 'old name']);
 
-    $this->actingAs($viewer, 'sanctum');
+    $this->actingAs($user, 'sanctum');
 
     $response = $this->putJson("/api/forms/{$form->id}", [
         'name' => 'should not update',
     ]);
 
     $response->assertStatus(403);
+
+    $this->assertDatabaseHas('forms', [
+        'id'   => $form->id,
+        'name' => 'old name',
+    ]);
+}
+
+public function test_update_form_of_another_organization_returns_404(): void
+{
+    $otherUser = User::factory()->create([
+        'organization_id' => Organization::factory()->create()->id,
+    ]);
+
+    $form = $this->createOwnForm([
+        'name'        => 'old name',
+        'description' => 'old description',
+    ]);
+
+    $this->actingAs($otherUser, 'sanctum');
+
+    $this->putJson("/api/forms/{$form->id}", [
+        'name' => 'should not update',
+    ])->assertStatus(404);
 
     $this->assertDatabaseHas('forms', [
         'id'   => $form->id,

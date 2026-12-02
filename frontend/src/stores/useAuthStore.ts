@@ -1,5 +1,6 @@
 // Manages authentication state and login, logout, and current-user initialization.
 import { create } from 'zustand';
+import { useFormListStore } from './useFormListStore';
 
 type AuthState = {
   email: string;
@@ -74,6 +75,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   //*************************************** LOGIN **************************************/
   loginUser: async () => {
     const { email, password } = get();
+    useFormListStore.setState({
+      forms: [],
+      selectedForm: null,
+    });
     set({ loading: true, error: null, success: false });
     try {
       const xsrfToken = await getXsrfToken();
@@ -98,6 +103,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const data = await res.json();
 
+      useFormListStore.setState({
+        forms: [],
+        selectedForm: null,
+      });
       set({
         loading: false,
         success: true,
@@ -138,6 +147,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: null,
         organization: null,
         subdomain: null,
+      });
+      useFormListStore.setState({
+        forms: [],
+        selectedForm: null,
       });
       const data = await res.json();
       console.log('logout', data);

@@ -161,7 +161,7 @@ export default function RegistrationForm() {
                 name='acceptedTerms'
                 required
 
-                onChange={(e) => setField('acceptedTerms', e.target.checked)}
+                onChange={(e) => setField('accepted_terms', e.target.checked)}
               />
             }
             label={
@@ -183,9 +183,9 @@ export default function RegistrationForm() {
             }
           />
 
-          {errors?.acceptedTerms && (
+          {errors?.accepted_terms && (
             <Typography color='error' variant='body2'>
-              {errors.acceptedTerms}
+              {errors.accepted_terms}
             </Typography>
           )}
 

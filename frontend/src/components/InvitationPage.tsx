@@ -29,7 +29,7 @@ import { nanoid } from 'nanoid';
 import handleModalClose from '../utils/handleModalClose';
 
 const roles = [
-  { value: 'viewer', label: 'Viewer' },
+  { value: 'user', label: 'User' },
   { value: 'admin', label: 'Admin' },
 ];
 
@@ -67,7 +67,7 @@ export default function InvitationPage() {
     }
     setEntries((prev) => [
       ...prev,
-      { id: nanoid(), email: val, role: 'viewer', message },
+      { id: nanoid(), email: val, role: 'user', message },
     ]);
     setLocalInput('');
     setInputError(false);

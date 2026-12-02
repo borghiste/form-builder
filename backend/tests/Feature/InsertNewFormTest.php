@@ -80,5 +80,18 @@ class InsertNewFormTest extends TestCase
             'required' => false,
         ]);
     }
+
+    public function test_user_cannot_create_a_form(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $this->actingAs($user, 'sanctum');
+
+        $this->postJson('/api/forms', [
+            'name' => 'User form',
+            'form_fields' => [['label' => 'Name', 'type' => 'text']],
+        ])->assertForbidden();
+
+        $this->assertDatabaseMissing('forms', ['name' => 'User form']);
+    }
 }
 

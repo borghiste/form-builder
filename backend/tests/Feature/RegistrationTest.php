@@ -17,8 +17,9 @@ class RegistrationTest extends TestCase
             'organization_name'     => 'acme organization',
             'owner_name'            => 'John Doe',
             'email'                 => 'john@acme.com',
-            'password'              => 'password123',
-            'password_confirmation' => 'password123',
+            'password'              => 'G7#mK2!pQ9$vL4@',
+            'password_confirmation' => 'G7#mK2!pQ9$vL4@',
+            'accepted_terms'        => true,
         ];
 
         $response = $this->postJson('/api/register', $data );

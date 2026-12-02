@@ -8,8 +8,12 @@ use App\Services\VerifyUserService;
 use App\Models\User;
 use App\Services\LoginService;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use App\Services\RegistrationService;
+use App\Mail\WelcomeEmail;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 
 
 
@@ -34,7 +38,18 @@ class AuthController extends Controller
             'organization_name' => 'required|string|max:255',
             'owner_name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
+            'accepted_terms' => 'required|boolean|accepted',
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)
+                    ->letters()
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols()
+                    ->uncompromised(),
+            ],
         ]);
 
         $result = $this->registrationService->registration($validated);
@@ -46,50 +61,38 @@ class AuthController extends Controller
         ], 200);
 
     }
-//     public function registerUser(Request $request)
-//     {
-      
-//        // prova validazioine dei dati di input ricevuti dalla richiesta. Se la validazione fallisce, viene registrato un messaggio di log con i dettagli degli errori e viene rilanciata l'eccezione di validazione. 
-//        try {
-      
-//        $validated = $request->validate([
-//            'organization_name' => 'required|string|max:255',
-//            'owner_name' => 'required|string|max:255',
-//            'email' => 'required|email|max:255|unique:users,email',
-//            'password' => 'required|string|min:8|confirmed',
-
-//        ]);
-//    }
-//    catch (ValidationException $e) {
-//        Log::info('validation, failed', ['errors' => $e->errors()]);
-//        throw $e;
-//    }
-//        Log::info('validated', ['validated' => $validated]);
-       
-//        try {
-//            // se la validazione dei dati di input è riuscita, viene chiamato il metodo registration del servizio di registrazione per creare l'utente e l'organizzazione. Se si verifica un'eccezione durante questo processo, viene restituita una risposta JSON con un messaggio di errore e i dettagli dell'eccezione.
-//        $result = $this ->registrationService->registration($validated, $request);
-//        } catch (\Exception $e)
-//        {
-//            return response()->json([
-//                'message' => 'Registration failed, please try again', 
-//                'error' => $e->getMessage()], 500);
-//        }
-
-
-//        // se la registrazione è riuscita, viene restituita una risposta JSON con un messaggio di successo.
-//        return response()->json([
-//            'message' => 'Organization created successfully. You\'ll  receive an email with a link to verify your email and access your dashboard.',
-           
-//        ]);
-
-
-//     }
 
     public function verifyUser(Request $request, User $user)
     {
         return $this->verifyUserService->verifyUser($request, $user);
        
+    }
+
+    public function requestNewMagicLink(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => 'required|email',
+        ]);
+
+        $user = User::where('email', $validated['email'])->first();
+
+        if ($user) {
+            $magicLink = URL::temporarySignedRoute(
+                'verify.email',
+                now()->addMinutes(60),
+                [
+                    'user' => $user->id,
+                    'tag' => $user->last_login_at?->timestamp ?? 0,
+                ]
+            );
+
+            Mail::to($user->email)
+                ->queue(new WelcomeEmail($user->name, $magicLink));
+        }
+
+        return response()->json([
+            'message' => 'New magic link sent to your email.',
+        ], 200);
     }
 
     public function getAuthenticatedUser(Request $request)
