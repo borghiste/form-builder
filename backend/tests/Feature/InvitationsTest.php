@@ -11,7 +11,8 @@ use App\Models\Invitation;
 
 class InvitationsTest extends TestCase
 {
-    
+    public const ROUTE = '/api/invitations/sendinvite';
+    public const INVITATIONS_EMAIL = 'member@example.com';
     /**
      * A basic feature test example.
      */
@@ -21,6 +22,7 @@ class InvitationsTest extends TestCase
     {
         $user = User::factory()->create();
         $this->actingAs($user);
+        
 
         $data = [
             'invitations' => [
@@ -31,7 +33,7 @@ class InvitationsTest extends TestCase
                 ]
             ]
             ];
-        $response = $this->postJson('/api/invitations/sendinvite', $data);
+        $response = $this->postJson(self::ROUTE, $data);
 
         $response->assertStatus(200);
 
@@ -48,15 +50,15 @@ class InvitationsTest extends TestCase
         $owner = User::factory()->create(['role' => 'owner']);
 
         $this->actingAs($owner)
-            ->postJson('/api/invitations/sendinvite', [
+            ->postJson(self::ROUTE, [
                 'invitations' => [
-                    ['email' => 'member@example.com', 'role' => 'user'],
+                    ['email' => self::INVITATIONS_EMAIL, 'role' => 'user'],
                 ],
             ])
             ->assertOk();
 
         $this->assertDatabaseHas('invitations', [
-            'email' => 'member@example.com',
+            'email' => self::INVITATIONS_EMAIL,
             'invited_by' => $owner->id,
         ]);
     }
@@ -66,15 +68,15 @@ class InvitationsTest extends TestCase
         $user = User::factory()->create(['role' => 'user']);
 
         $this->actingAs($user)
-            ->postJson('/api/invitations/sendinvite', [
+            ->postJson(self::ROUTE, [
                 'invitations' => [
-                    ['email' => 'member@example.com', 'role' => 'user'],
+                    ['email' => self::INVITATIONS_EMAIL, 'role' => 'user'],
                 ],
             ])
             ->assertForbidden();
 
         $this->assertDatabaseMissing('invitations', [
-            'email' => 'member@example.com',
+            'email' => self::INVITATIONS_EMAIL,
         ]);
     }
 
