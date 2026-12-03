@@ -26,38 +26,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/hello', function(){
-    return response()->json(['message' => 'hello world']);
-});
-
-Route::get('/users', function(){
-    $users = User::all();
-    return  response()->json($users);
-});
-
-Route::get('/preview-mail', function () {
-    return new App\Mail\WelcomeEmail(
-        userName: 'Test User',
-        magicLink: URL::temporarySignedRoute(
-            'verify.email',
-            now()->addMinutes(1),
-            ['user' => 1, 'tag' => 0]));
-});
 
 
-
-Route::get('invitations/invite', function () {
-
-    $invitation = Invitation::factory()->create();
-   
-
-    return new InvitationMail(
-        invitedBy: 'test user',
-        role: 'admin',
-        invitationMessage: 'test',
-        invitationLink: url("/invitations/{$invitation->token}/accept"),
-
-    );
-});
 
 

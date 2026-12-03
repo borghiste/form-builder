@@ -46,7 +46,8 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
     });
 
     // Forms
-    Route::prefix('forms')->group(function () {
+    Route::prefix('{forms}')->group(function () {
+        
         Route::get('/', [FormListController::class, 'getFormList']);
         Route::post('/', [FormController::class, 'createNewForm']);
         Route::get('/entries', [FormEntriesController::class, 'getAllFormsEntries']);
