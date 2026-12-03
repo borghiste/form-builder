@@ -43,6 +43,65 @@ class InvitationsTest extends TestCase
         ]);
     }
 
+    public function test_owner_can_send_invitations(): void
+    {
+        $owner = User::factory()->create(['role' => 'owner']);
+
+        $this->actingAs($owner)
+            ->postJson('/api/invitations/sendinvite', [
+                'invitations' => [
+                    ['email' => 'member@example.com', 'role' => 'user'],
+                ],
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseHas('invitations', [
+            'email' => 'member@example.com',
+            'invited_by' => $owner->id,
+        ]);
+    }
+
+    public function test_user_cannot_send_invitations(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+
+        $this->actingAs($user)
+            ->postJson('/api/invitations/sendinvite', [
+                'invitations' => [
+                    ['email' => 'member@example.com', 'role' => 'user'],
+                ],
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('invitations', [
+            'email' => 'member@example.com',
+        ]);
+    }
+
+    public function test_admin_can_list_organization_invitations_without_tokens(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $invitation = Invitation::factory()->create([
+            'organization_id' => $admin->organization_id,
+            'token' => 'private-invitation-token',
+        ]);
+
+        $this->actingAs($admin)
+            ->getJson('/api/invitations')
+            ->assertOk()
+            ->assertJsonFragment(['email' => $invitation->email])
+            ->assertJsonMissingPath('0.token');
+    }
+
+    public function test_user_cannot_list_invitations(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+
+        $this->actingAs($user)
+            ->getJson('/api/invitations')
+            ->assertForbidden();
+    }
+
 
 
 

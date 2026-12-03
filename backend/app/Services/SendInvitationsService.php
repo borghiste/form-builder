@@ -10,6 +10,12 @@ class SendInvitationsService
 {
     public function sendInvitations(array $invitations, $invitedBy): void
     {
+        abort_unless(
+            $invitedBy->canManageTeam(),
+            403,
+            'Only organization owners and admins can send invitations.'
+        );
+
         foreach ($invitations as $item) {
             $invitation = Invitation::create([
                 'organization_id' => $invitedBy->organization_id,

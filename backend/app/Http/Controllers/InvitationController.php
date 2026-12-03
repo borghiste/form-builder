@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 use App\Models\Invitation;
-use Illuminate\Support\Facades\Auth;
 use App\Services\SendInvitationsService;
 
 
@@ -17,9 +15,14 @@ class InvitationController extends Controller
         $this->sendInvitationService = new SendInvitationsService();
 
     }
-public function getInvitations()
+public function getInvitations(Request $request)
 {
-    $user = Auth::user();
+    $user = $request->user();
+    abort_unless(
+        $user->canManageTeam(),
+        403,
+        'Only organization owners and admins can view invitations.'
+    );
     
     $invitations = Invitation::where('organization_id', $user->organization_id)->get();
         
@@ -28,6 +31,12 @@ public function getInvitations()
 
 public function sendInvitations(Request $request)
  {
+    abort_unless(
+        $request->user()->canManageTeam(),
+        403,
+        'Only organization owners and admins can send invitations.'
+    );
+
     $validated = $request->validate([
         'invitations' => 'required|array',
         'invitations.*.email' => 'required|email',

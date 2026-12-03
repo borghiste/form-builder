@@ -23,6 +23,10 @@ class Invitation extends Model
         'accepted_at',
     ];
 
+    protected $hidden = [
+        'token',
+    ];
+
     protected $casts = [
         'expires_at' => 'datetime',
         'accepted_at' => 'datetime',
