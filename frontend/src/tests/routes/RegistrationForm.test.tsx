@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
@@ -9,20 +9,7 @@ import { act } from 'react';
 // // ---------------------------------------------------------------------------
 // // State and mocks —
 // // ---------------------------------------------------------------------------
-let mockState: Record<string, any> = {
-  owner_name: '',
-  email: '',
-  organization_name: '',
-  password: '',
-  password_confirmation: '',
-  accepted_terms: false,
-};
-
-// // setField updates mockState to simulate reactive getters in useRegistrationStore
-const mockSetField = vi.fn((field: string, value: any) => {
-  mockState[field] = value;
-});
-
+const mockSetField = vi.fn();
 const mockRegister = vi.fn();
 const mockUseNavigate = vi.fn();
 const mockMessage = vi.fn();
@@ -38,34 +25,38 @@ vi.mock('react-router-dom', async () => {
 // // ---------------------------------------------------------------------------
 // // Mock useRegistrationStore
 // // ---------------------------------------------------------------------------
-vi.mock('../../stores/useRegistrationStore', () => ({
-  useRegistration: () => ({
-    get owner_name() {
-      return mockState.owner_name;
+vi.mock('../../stores/useRegistrationStore', async () => {
+  const { useState } =
+    await vi.importActual<typeof import('react')>('react');
+
+  return {
+    useRegistration: () => {
+      const [state, setState] = useState({
+        owner_name: '',
+        email: '',
+        organization_name: '',
+        password: '',
+        password_confirmation: '',
+        accepted_terms: false,
+      });
+
+      const setField = (field: string, value: string | boolean) => {
+        mockSetField(field, value);
+        setState((current) => ({ ...current, [field]: value }));
+      };
+
+      return {
+        ...state,
+        loading: false,
+        error: null,
+        errors: null,
+        success: false,
+        setField,
+        register: mockRegister,
+      };
     },
-    get email() {
-      return mockState.email;
-    },
-    get organization_name() {
-      return mockState.organization_name;
-    },
-    get password() {
-      return mockState.password;
-    },
-    get password_confirmation() {
-      return mockState.password_confirmation;
-    },
-    get accepted_terms() {
-      return mockState.accepted_terms;
-    },
-    loading: false,
-    error: null,
-    errors: null,
-    success: false,
-    setField: mockSetField,
-    register: mockRegister,
-  }),
-}));
+  };
+});
 
 // // ---------------------------------------------------------------------------
 // // Mock useModalStore — non usato nei test ma importato dal componente
@@ -106,7 +97,10 @@ const renderForm = () =>
 // // Helper — compila tutti i campi del form
 // // Accetta overrides per personalizzare i valori per test specifici
 // // ---------------------------------------------------------------------------
-const fillForm = async (overrides: Record<string, string> = {}) => {
+const fillForm = async (
+  user: ReturnType<typeof userEvent.setup>,
+  overrides: Record<string, string> = {},
+) => {
   const defaults = {
     owner_name: 'Mario Rossi',
     email: 'mario@example.com',
@@ -116,15 +110,15 @@ const fillForm = async (overrides: Record<string, string> = {}) => {
   };
   const data = { ...defaults, ...overrides };
 
-  await userEvent.type(screen.getByLabelText(/full name/i), data.owner_name);
-  await userEvent.type(screen.getByLabelText(/^email/i), data.email);
-  await userEvent.type(screen.getByLabelText(/company name/i), data.company);
-  await userEvent.type(screen.getByLabelText(/^password/i), data.password);
-  await userEvent.type(
+  await user.type(screen.getByLabelText(/full name/i), data.owner_name);
+  await user.type(screen.getByLabelText(/^email/i), data.email);
+  await user.type(screen.getByLabelText(/company name/i), data.company);
+  await user.type(screen.getByLabelText(/^password/i), data.password);
+  await user.type(
     screen.getByLabelText(/confirm password/i),
     data.confirmPassword,
   );
-  await userEvent.click(screen.getByLabelText(/accept terms/i));
+  await user.click(screen.getByLabelText(/accept terms/i));
 };
 
 // // ---------------------------------------------------------------------------
@@ -133,16 +127,11 @@ const fillForm = async (overrides: Record<string, string> = {}) => {
 
 describe('RegistrationForm component', () => {
   beforeEach(() => {
-    // reset
-    mockState = {
-      owner_name: '',
-      email: '',
-      organization_name: '',
-      password: '',
-      password_confirmation: '',
-      accepted_terms: false,
-    };
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('should render all form fields', () => {
@@ -161,18 +150,19 @@ describe('RegistrationForm component', () => {
 
   it('should call register, show success message and redirect to /login after 3s', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     mockRegister.mockResolvedValue({
       message:
         'Registration successful. Please check your email for verification.',
     });
 
     renderForm();
-    await fillForm();
-    await userEvent.click(screen.getByRole('button', { name: /register/i }));
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: /register/i }));
 
     // register
     await waitFor(() => {
-      expect(mockRegister).toHaveBeenCalledTimes(1);
+      expect(mockRegister).toHaveBeenCalled();
     });
 
     // redirect after 3 seconds

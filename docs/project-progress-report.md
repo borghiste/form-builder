@@ -1,324 +1,270 @@
 # Project Progress Report
 
-## 1. Project overview
-Form Builder is a full-stack application designed to create, manage, and fill dynamic forms. The current architecture is composed of:
-- React + TypeScript + Material UI on the front end
-- Laravel on the back end
-- a relational database for persistence
-- authentication, invitation, and form-management flows
+Date: December 10, 2026
 
-The current implementation is aligned with the project requirements: a visual form builder, configurable fields, client-side and server-side validation, form persistence, and an administrative dashboard.
+## 1. Project overview
+
+Form Builder is a full-stack application for creating dynamic forms, collecting submissions, and managing organization users.
+
+The current architecture uses:
+- React, TypeScript, MUI, Zustand, and React Router in `frontend/`;
+- Laravel and PHP in `backend/`;
+- a relational database for users, organizations, invitations, forms, fields, and submissions;
+- Sanctum authentication and organization/role authorization.
+
+The application now has several complete vertical slices. Authentication, form CRUD, form-field editing, invitation delivery, submission collection, tenant isolation, logging redaction, and security headers are implemented to varying degrees.
 
 ---
 
-## 2. What has already been implemented
+## 2. Implemented functionality
 
 ### 2.1 Project foundation
-The repository already includes the two main layers of the system:
-- frontend/ for the UI layer
-- backend/ for the Laravel API layer
-
-It also includes the initial project configuration, models, controllers, routes, and the base logic for authentication and application flow.
+- The repository contains separate frontend and Laravel backend applications.
+- Laravel API routes use authentication and active-user middleware for protected resources.
+- Policies and tenant checks restrict forms and submission data by organization.
+- Shared frontend stores exist for authentication, invitations, form building, form lists, and submissions.
 
 ### 2.2 Authentication and registration
-The backend already includes the core authentication flow:
-- AuthController with registerUser, login, logout, and getAuthenticatedUser
-- RegistrationService and LoginService
-- VerifyUserService
-- routes for registration and login
+The backend includes registration, login, logout, magic-link verification, password rules, active-user checks, and authenticated-user lookup.
 
-The current validation results show that the main authentication work is largely stable:
-- LoginTest passes
-- RegistrationTest passes
-- LogoutUserTest passes
-- VerifyUserTest still has one failing case related to requesting a new magic link after expiration
+Relevant areas:
+- `backend/app/Http/Controllers/AuthController.php`
+- `backend/app/Services/LoginService.php`
+- `backend/app/Services/RegistrationService.php`
+- `backend/app/Services/VerifyUserService.php`
+- `backend/routes/api.php`
 
-On the front end, there is also an auth state layer and protected routes for login and registration.
+The frontend includes registration and login routes, authentication state, and protected navigation.
 
-### 2.3 Invitation and organization flows
-The project includes:
-- Invitation model
-- invitation controller
-- token-based invitation workflow
-- tests around invitation logic
+### 2.3 Invitation workflow
+The invitation implementation now includes:
+- sending invitations for an organization;
+- assigning `admin` or `user` roles;
+- generating a random token;
+- storing only the SHA-256 hash of the token;
+- seven-day expiration;
+- a frontend signup link using a URL fragment;
+- one-time registration acceptance in a database transaction;
+- organization and invited-role assignment;
+- invitation listing without exposing token values;
+- redirecting a signed link without accepting the invitation.
 
-This means the organization/team onboarding flow has already been started and is partially structured, although it is not yet stable.
+The route and controller coverage for invitations is substantially improved. Sending, listing, token lookup, expiration, signed-link behavior, and accepted-state handling pass their targeted tests.
 
-### 2.4 Form CRUD and form list management
-The backend exposes routes for:
-- listing forms
-- retrieving a single form
-- creating a form
-- updating a form
-- deleting a form
+### 2.4 Form management
+The application includes form list, create, retrieve, update, and delete flows.
 
-The main logic is implemented in:
-- FormController
-- FormListController
-- Form and FormField models
+Relevant backend areas:
+- `backend/app/Http/Controllers/FormController.php`
+- `backend/app/Http/Controllers/FormListController.php`
+- `backend/app/Models/Form.php`
+- `backend/app/Models/FormField.php`
+- `backend/routes/api.php`
 
-The frontend includes the list of forms and UI actions to:
-- open a form
-- view a form
-- edit a form
-- delete a form
+The frontend includes form builder components, field stores, form list actions, form preview, editing, and saving utilities.
 
-This shows that the form entity lifecycle is already in place at a practical level.
+### 2.5 Form fields and builder
+The frontend contains a builder UI with a field sidebar, drop zone, preview, validation panel, and builder state.
 
-### 2.5 Builder UI and form structure
-The front end contains an initial version of the builder UI with:
-- a field-type sidebar
-- a live preview area
-- drag-and-drop interaction
-- validation panel
-- Redux state for the active form
+The form-field model and stores now support practical field editing and form updates. Field metadata should still be checked against the requirements during final QA, especially options and advanced validation rules.
 
-Relevant files:
-- frontend/src/features/formSlice.tsx
-- frontend/src/components/BuilderWindow/DropZone.tsx
-- frontend/src/components/BuilderWindow/ValidationsPanel.tsx
-- frontend/src/components/FormView
+### 2.6 Submissions
+The submission workflow has both backend and frontend coverage:
+- authenticated form submission;
+- organization-isolation checks;
+- submission persistence in `FormSubmission`;
+- organization-wide submission listing;
+- form-specific submission listing;
+- submission deletion by authorized users;
+- frontend store handling for submit, validation, success, and error states.
 
-This indicates that the team has already started building the editing flow for the form builder and did not start from zero.
+Relevant areas:
+- `backend/app/Http/Controllers/FormEntryController.php`
+- `backend/app/Http/Controllers/FormEntriesController.php`
+- `backend/app/Models/FormSubmission.php`
+- `backend/app/Policies/FormPolicy.php`
+- `frontend/src/stores/useEntriesStore.ts`
 
-### 2.6 Initial test coverage
-Test coverage already exists for:
-- login
-- logout
-- registration
-- invitations
-- user verification
-- some front-end store logic
+### 2.7 Security and logging
+Security work now includes:
+- a restrictive Content-Security-Policy;
+- `X-Content-Type-Options: nosniff`;
+- `Referrer-Policy: strict-origin-when-cross-origin`;
+- HSTS on HTTPS requests;
+- HTTP-to-HTTPS redirection in production;
+- rate limiting on registration and login endpoints;
+- centralized Monolog redaction for sensitive keys and textual values;
+- removal of email context from registration error logging.
 
-This is a good starting point for regression testing, but it is still not enough to cover the heart of the builder and submission flows.
-
----
-
-## 3. What is still missing or incomplete
-
-### 3.1 Invitation flow is not yet stable
-The backend test results show that the invitation feature is not fully working yet.
-
-Evidence:
-- 8 tests are failing in InvitationsTest
-- acceptance and registration routes are returning 404 instead of expected 200/201/422 responses
-
-This indicates that:
-- some routes are not correctly mapped
-- controller logic and route alignment are inconsistent
-- the invitation acceptance flow is not fully wired to the application logic
-
-### 3.2 Builder UI is still a prototype
-The form builder still looks partially unfinished:
-- state and dispatch usage are inconsistent
-- formFields is initialized as an empty array without a clear integration with the surrounding state
-- some handlers such as handleDrop, handleSaveForm, and togglePreview are not fully aligned with the rest of the app architecture
-- the FormField model and the formSlice do not fully match the backend data contract
-
-The result is that the builder is not yet a mature and robust feature.
-
-### 3.3 Form-field model is incomplete
-The backend FormField model currently has a very limited fillable list:
-- label
-- type
-- required
-- form_id
-
-It still lacks complete support for:
-- order
-- options
-- validations
-- placeholder
-- description
-
-This is critical because the requirements document clearly expects dynamic fields with options and validation rules, and the current model does not yet represent that fully.
-
-### 3.4 Form submission and validation are incomplete
-The project requirements clearly include:
-- client-side validation
-- server-side validation
-- form submission
-- admin submission dashboard
-
-The current codebase does not yet show a stable end-to-end flow for:
-- user completion of a form
-- dynamic validation of every field
-- sending filled data to the backend
-- saving submissions
-- displaying submitted records in an admin view
-
-### 3.5 Admin dashboard and role-based access are not fully integrated
-The application has the concept of role, organization, and admin ownership, but this is not fully integrated across the system.
-
-Missing or incomplete areas:
-- submission filtering
-- admin dashboard
-- reviewed/pending submission status
-- granular authorization rules
-
-### 3.6 Front-end tests are not fully stable
-Vitest currently shows that:
-- 6 suites pass
-- 2 suites fail with EMFILE errors during MUI component loading
-
-This does not necessarily indicate a product bug, but it does indicate that the front-end test environment is not yet stable enough for reliable CI or local validation.
+The security details are documented in:
+- [Invitation and Registration Security](invitation-registration-security.md)
+- [Sensitive Data Protection in Logs](logging-security.md)
 
 ---
 
-## 4. Real project status
-The project is in an intermediate phase: the base architecture and core access flows are in place, but the form-builder core is not yet at a production-ready quality level.
+## 3. Current known issues
 
-In practical terms:
-- implemented: authentication, registration, organization/invitation groundwork, form list, base form CRUD
-- still incomplete: invitation flow, real builder behavior, validation and submissions, admin dashboard, alignment between front end and back end
+### 3.1 Invitation registration tests are not fully green
 
-This is typical for an evolving project, but it requires firm stabilization before new features are added.
+Targeted execution of `InvitationsTest.php` found 12 passing tests and 5 failing tests.
+
+The failures occur after the new `accepted_terms` validation was added to `RegisterController::registerInvitation()`: multiple tests send registration payloads without `accepted_terms`, so Laravel returns `422 The accepted terms field is required` before invitation token, email, and expiration checks run.
+
+Required follow-up:
+1. Decide whether accepting terms is mandatory for invited registrations.
+2. If mandatory, update all backend tests and frontend API payload behavior consistently.
+3. If optional, remove it from the invitation endpoint instead of requiring it only from selected clients.
+4. Re-run the complete invitation suite.
+
+The accepted-terms field remains mandatory in the frontend and is included in its invitation payload. Therefore the mismatch is primarily between the endpoint contract and current backend test payloads, plus the need to confirm product requirements.
+
+### 3.2 Security-header tests are not fully green
+
+Targeted execution of `SecurityHeadersTest.php` found 1 passing test and 2 failures:
+- HTTPS/HSTS behavior does not pass the test that sends `HTTPS=on`;
+- production HTTP-to-HTTPS behavior redirects to the test server host instead of the expected `https://localhost` URL.
+
+The middleware applies CSP and other fixed headers, but environment, trusted-host, and redirect behavior need to be finalized and tested.
+
+### 3.3 Frontend targeted verification has failures
+
+The targeted frontend run passed:
+- invitation registration flow;
+- registration form component.
+
+It found:
+- one failing `useEntriesStore` validation-error assertion;
+- one empty `useSubmissionsStore.test.ts` suite with no tests.
+
+The entries-store result currently returns a generic validation message where the test expects field-specific backend messages. This contract must be aligned before the submission tests can be considered stable.
+
+### 3.4 Frontend test stability
+
+The repository has broad Vitest coverage, but no full frontend suite was run for this report. Targeted runs and the existing test environment should be checked for resource use and suite stability in CI.
+
+### 3.5 Builder contract and UX
+
+The builder is functionally implemented but should receive a final QA pass:
+- verify every field property in the frontend and API are aligned;
+- verify options and advanced validation metadata;
+- verify save/update behavior after repeated edits;
+- verify drag-and-drop and empty-state behavior;
+- verify mobile and keyboard use.
+
+### 3.6 Admin dashboard polish
+
+Submission tables, filtering stores, and organization isolation are present, but the dashboard still needs a final product-level pass for:
+- review status;
+- date/form filtering;
+- clear empty/loading/error states;
+- consistent role-based actions.
 
 ---
 
-## 5. Verification performed
-I validated the current status with the following commands.
+## 4. Verification performed
 
-### Backend verification
+### Backend targeted verification
+
+Commands:
+
 ```bash
-cd /Users/Stefano/projects/my-projects/form-builder/backend && php artisan test --filter='LoginTest|InvitationsTest|RegistrationTest|VerifyUserTest|LogoutUserTest'
+cd backend
+php artisan test \
+  tests/Feature/InvitationsTest.php \
+  tests/Feature/SubmitFormEntryTest.php \
+  tests/Feature/SecurityHeadersTest.php \
+  tests/Unit/SensitiveDataProcessorTest.php
 ```
 
-Observed result:
-- 12 tests passed
-- 8 tests failed
-- the main failures are in the invitation flow and one VerifyUser edge case
+Result:
+- 22 tests passed;
+- 7 tests failed.
 
-### Front-end verification
+Breakdown:
+- `InvitationsTest`: 12 passed, 5 failed;
+- `SubmitFormEntryTest`: 9 passed;
+- `SecurityHeadersTest`: 1 passed, 2 failed;
+- `SensitiveDataProcessorTest`: 1 passed.
+
+The submission suite confirms authentication, organization isolation, successful persistence, and submission-list authorization.
+
+### Frontend targeted verification
+
+Command:
+
 ```bash
-cd /Users/Stefano/projects/my-projects/form-builder/frontend && npm test -- --run
+cd frontend
+npm test -- --run \
+  src/tests/routes/InvitationRegistrationFlow.test.tsx \
+  src/tests/routes/RegistrationForm.test.tsx \
+  src/tests/stores/useEntriesStore.test.ts \
+  src/tests/stores/useSubmissionsStore.test.ts
 ```
 
-Observed result:
-- 32 tests passed
-- 2 suites failed
-- the failing suites are related to open-file resource issues and form-list test stability
+Result:
+- invitation registration flow passed;
+- registration form tests passed;
+- one entries-store test failed because backend validation-error formatting differed;
+- `useSubmissionsStore.test.ts` contained no test suite.
+
+### Git state
+
+The worktree contains ongoing feature and documentation changes, including invitation, security, submission, and registration work. Documentation and test status in this report reflect the state observed on December 10, 2026 and should be reviewed again after stability fixes.
 
 ---
 
-## 6. Recommended roadmap
+## 5. Recommended roadmap
 
-### Sprint 1 – Stabilize the foundation
-Goal: make the current tests pass and repair structural issues.
+### Sprint 1 - Stabilize the current contracts
+- Resolve the invitation `accepted_terms` contract and update backend tests.
+- Fix the security-header environment and redirect failures.
+- Align frontend validation-error formatting with backend responses.
+- Replace or remove empty test suites.
+- Run the relevant backend and frontend suites until green.
 
-Tasks:
-- fix invitation routes and controller logic
-- align models and controllers with the expected test behavior
-- resolve current 404/422/201 mismatch cases
-- stabilize the failing front-end tests
+### Sprint 2 - Complete form builder QA
+- Verify and document the complete field schema.
+- Verify create, edit, reorder, delete, preview, save, and reload flows.
+- Ensure backend and frontend validation rules use the same contract.
+- Add focused edge-case tests for field metadata and malformed submissions.
 
-Definition of done:
-- backend and front end are stable on the current base test suite
+### Sprint 3 - Finish submission management
+- Improve submission table filters and loading/error states.
+- Add reviewed/pending status only if it is included in the final requirements.
+- Verify every submission action against role and tenant policies.
+- Add end-to-end coverage for submit, view, and delete.
 
-### Sprint 2 – Complete the core form builder
-Goal: turn the builder from a prototype into a real form-building feature.
+### Sprint 4 - Security and production readiness
+- Verify CSP in the deployed frontend.
+- Finalize HTTPS, HSTS, proxy, and trusted-proxy configuration.
+- Validate log redaction against real Laravel log output and external monitoring.
+- Check rate limits, password reset/verification flows, and account status behavior.
 
-Tasks:
-- define the complete FormField schema with options, validation, and order
-- complete save and update logic for forms
-- improve Redux/backend synchronization
-- fix drag-and-drop and field editing flow
-
-Definition of done:
-- users can create and edit forms reliably
-
-### Sprint 3 – Validation and form submission
-Goal: create a fully working form-filling workflow.
-
-Tasks:
-- implement client-side validation rules
-- implement server-side validation rules
-- add form submission endpoints
-- handle user-facing validation and error messages
-
-Definition of done:
-- users can complete and submit forms with clear feedback
-
-### Sprint 4 – Admin dashboard and data management
-Goal: complete the management layer for submissions and internal review.
-
-Tasks:
-- implement submission list endpoints
-- add filters by form, date, and status
-- add reviewed/pending handling
-- build the admin UI for submission management
-
-Definition of done:
-- administrators can review submitted records in a structured dashboard
-
-### Sprint 5 – UX, security, and polish
-Goal: prepare the app for demo, internal testing, and product readiness.
-
-Tasks:
-- improve accessibility
-- improve responsiveness
-- tighten authorization and input validation
-- refine the UI and improve error handling
-
-Definition of done:
-- the app is demo-ready and usable by real testers
+### Sprint 5 - UX and final QA
+- Improve accessibility and keyboard support.
+- Review responsive behavior.
+- Perform a complete demo workflow:
+  1. owner creates an organization and form;
+  2. owner invites a member;
+  3. member registers through the invitation;
+  4. form receives a submission;
+  5. authorized users view and delete submissions.
+- Document deployment and test procedures.
 
 ---
 
-## 7. Operational sprint checklist
+## 6. Immediate priorities
 
-### Sprint 1 checklist
-- [ ] Fix invitation routes and controller mapping
-- [ ] Align invitation logic with expected business rules
-- [ ] Resolve backend 404/422/201 mismatches
-- [ ] Stabilize failing frontend test suites
-- [ ] Run the full relevant backend suite again
-- [ ] Run the relevant front-end suite again
-- [ ] Validate no regression in auth flows
-
-### Sprint 2 checklist
-- [ ] Define complete field schema and validation contract
-- [ ] Update form model to support extended field metadata
-- [ ] Fix form save/update behavior end to end
-- [ ] Resolve Redux state inconsistencies
-- [ ] Test create/edit/delete form flows through UI and API
-- [ ] Validate data structure returned by the API
-
-### Sprint 3 checklist
-- [ ] Implement client-side validation rules
-- [ ] Implement server-side validation rules
-- [ ] Add submission endpoints and persistence logic
-- [ ] Test field validation with valid and invalid inputs
-- [ ] Confirm error messages are user-friendly
-- [ ] Verify submissions are stored correctly
-
-### Sprint 4 checklist
-- [ ] Build an admin submission table
-- [ ] Add filters by form/date/status
-- [ ] Implement review status flow
-- [ ] Test unauthorized access restrictions
-- [ ] Confirm the dashboard renders real submission data
-
-### Sprint 5 checklist
-- [ ] Improve accessibility and keyboard support
-- [ ] Review responsive behavior on smaller screens
-- [ ] Recheck security and input sanitization
-- [ ] Clean up UI consistency
-- [ ] Prepare the product demo flow
-- [ ] Final QA pass before release
+1. Make invitation tests and the accepted-terms contract consistent.
+2. Fix the security-header test failures.
+3. Align frontend and backend submission validation errors.
+4. Re-run all relevant feature and store tests.
+5. Perform a final form-builder and submission end-to-end QA pass.
 
 ---
 
-## 8. Immediate priorities
-1. fix the invitation backend flow
-2. stabilize the form-builder state and API contract
-3. complete validation and submission logic
-4. complete the admin dashboard
-5. make the test suite reliable and green again
+## 7. Conclusion
 
----
+The project has moved beyond a prototype: authentication, invitations, form CRUD, dynamic submission collection, tenant isolation, and security controls are implemented. The remaining work is primarily stabilization and contract alignment rather than starting from a missing foundation.
 
-## 9. Conclusion
-The project already has a solid architectural base and a good functional direction, but it is not yet mature enough to be considered complete. The most urgent priorities are to stabilize the core flows around invitations, form building, validation, and submissions before expanding the application further.
-
-A disciplined sprint-based approach is the right way to move forward: stabilize the current foundation first, then build the form-building and submission experience, and finally polish the admin and product layer.
+The highest-risk areas are the invitation endpoint/test mismatch and security environment behavior. Once those are green, the team should focus on builder contract QA and the submission dashboard before product release.

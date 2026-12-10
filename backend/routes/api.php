@@ -40,23 +40,24 @@ Route::middleware(['auth:sanctum', EnsureUserIsActive::class])->group(function (
 
     // Invitations
     Route::prefix('invitations')->name('invitations.')->group(function () {
-        Route::get('/', [InvitationController::class, 'getInvitations'])->name('index');
-        Route::post('/sendinvite', [InvitationController::class, 'sendInvitations'])->name('send');
+        Route::get('/', [InvitationController::class, 'getInvitations'])->name('index')->middleware('can:send-invitations');
+        Route::post('/sendinvite', [InvitationController::class, 'sendInvitations'])->name('send')->middleware('can:send-invitations');
         Route::post('/{token}/accept', [InvitationController::class, 'acceptInvitation'])->name('accept');
     });
 
     // Forms
-    Route::prefix('{forms}')->group(function () {
-        
+    Route::prefix('forms')->group(function () {
         Route::get('/', [FormListController::class, 'getFormList']);
         Route::post('/', [FormController::class, 'createNewForm']);
+
         Route::get('/entries', [FormEntriesController::class, 'getAllFormsEntries']);
         Route::delete('/entries/{entry}', [FormEntryController::class, 'deleteFormEntry']);
+
         Route::get('/{form}', [FormController::class, 'getForm']);
         Route::put('/{form}', [FormController::class, 'updateForm']);
         Route::delete('/{form}', [FormListController::class, 'deleteForm']);
 
-    // entries
+        // entries
         Route::get('/{form}/entries', [FormEntriesController::class, 'getFormsEntriesByForm']);
         Route::post('/{form}/entries', [FormEntryController::class, 'submitFormEntry']);
     });

@@ -62,9 +62,11 @@ export const useRegistration = create<RegistrationState>((set, get) => ({
         ? {
             token: invitationToken,
             name: owner_name,
+            
             email,
             password,
             password_confirmation,
+            accepted_terms,
           }
         : {
             owner_name,

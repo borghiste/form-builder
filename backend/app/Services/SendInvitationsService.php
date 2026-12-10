@@ -2,7 +2,6 @@
 namespace App\Services;
 
 use App\Models\Invitation;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\InvitationMail;
 
@@ -10,13 +9,9 @@ class SendInvitationsService
 {
     public function sendInvitations(array $invitations, $invitedBy): void
     {
-        abort_unless(
-            $invitedBy->canManageTeam(),
-            403,
-            'Only organization owners and admins can send invitations.'
-        );
 
         foreach ($invitations as $item) {
+            $plainToken = Invitation::generateToken();
             $invitation = Invitation::create([
                 'organization_id' => $invitedBy->organization_id,
                 'invited_by'      => $invitedBy->id,
@@ -25,19 +20,15 @@ class SendInvitationsService
                 'role'            => $item['role'],
                 'message'         => $item['message'] ?? null,
                 'status'          => 'pending',
-                'token'           => Invitation::generateToken(),
+                'token'           => hash('sha256', $plainToken),
                 'expires_at'      => now()->addDays(7),
             ]);
 
-            $invitationLink = URL::temporarySignedRoute(
-                'invitations.accept',
-                now()->addDays(7),
-                ['token' => $invitation->token]
-            );
+            $frontendUrl = rtrim(config('app.frontend_url'), '/');
+            $invitationLink = $frontendUrl . '/signup?email=' . urlencode($invitation->email)
+                . '#token=' . urlencode($plainToken);
 
-            
-          
-            
+
             Mail::to($invitation->email)->queue(new InvitationMail(
                 invitedBy: $invitedBy->name ?? $invitedBy->email,
                 role: $item['role'],

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Invitation;
 use Illuminate\Http\Request;
 
 use App\Services\VerifyUserService;
@@ -53,6 +54,7 @@ class AuthController extends Controller
         ]);
 
         $result = $this->registrationService->registration($validated);
+        
 
         return response()->json([
             'message' => 'Registration successful. Please check your email for verification.',

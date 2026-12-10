@@ -2,63 +2,39 @@
 
 namespace Tests\Feature;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
+use App\Mail\InvitationMail;
+use App\Models\Invitation;
 use App\Models\User;
+use App\Services\SendInvitationsService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
-use App\Models\Invitation;
 
 class InvitationsTest extends TestCase
 {
-    public const ROUTE = '/api/invitations/sendinvite';
-    public const INVITATIONS_EMAIL = 'member@example.com';
-    /**
-     * A basic feature test example.
-     */
+    use RefreshDatabase;
 
-     use RefreshDatabase;
-    public function test_send_invitations(): void
-    {
-        $user = User::factory()->create();
-        $this->actingAs($user);
-        
-
-        $data = [
-            'invitations' => [
-                [
-                'email' => 'ter@jhg.u',
-                'role' => 'user',
-                'message' => 'ciao'
-                ]
-            ]
-            ];
-        $response = $this->postJson(self::ROUTE, $data);
-
-        $response->assertStatus(200);
-
-        $this->assertDatabaseHas('invitations', [
-            'email' => 'ter@jhg.u',
-            'role' => 'user',
-            'message' => 'ciao',
-            'invited_by' => $user->id
-        ]);
-    }
+    private const SEND_INVITATIONS_ROUTE = '/api/invitations/sendinvite';
+    private const INVITATION_EMAIL = 'member@example.com';
+    private const FRONTEND_URL = 'http://localhost:5173';
+    private const PLAIN_TOKEN = 'valid-token-abc123';
+    private const TEST_PASSWORD = 'G7#mK2!pQ9$vL4@';
 
     public function test_owner_can_send_invitations(): void
     {
         $owner = User::factory()->create(['role' => 'owner']);
 
         $this->actingAs($owner)
-            ->postJson(self::ROUTE, [
+            ->postJson(self::SEND_INVITATIONS_ROUTE, [
                 'invitations' => [
-                    ['email' => self::INVITATIONS_EMAIL, 'role' => 'user'],
+                    ['email' => self::INVITATION_EMAIL, 'role' => 'user'],
                 ],
             ])
             ->assertOk();
 
         $this->assertDatabaseHas('invitations', [
-            'email' => self::INVITATIONS_EMAIL,
+            'email' => self::INVITATION_EMAIL,
             'invited_by' => $owner->id,
         ]);
     }
@@ -68,16 +44,58 @@ class InvitationsTest extends TestCase
         $user = User::factory()->create(['role' => 'user']);
 
         $this->actingAs($user)
-            ->postJson(self::ROUTE, [
+            ->postJson(self::SEND_INVITATIONS_ROUTE, [
                 'invitations' => [
-                    ['email' => self::INVITATIONS_EMAIL, 'role' => 'user'],
+                    ['email' => self::INVITATION_EMAIL, 'role' => 'user'],
                 ],
             ])
             ->assertForbidden();
 
         $this->assertDatabaseMissing('invitations', [
-            'email' => self::INVITATIONS_EMAIL,
+            'email' => self::INVITATION_EMAIL,
         ]);
+    }
+
+    public function test_sending_an_invitation_creates_it_for_the_authenticated_user(): void
+    {
+        $user = User::factory()->create(['role' => 'owner']);
+
+        $this->actingAs($user)
+            ->postJson(self::SEND_INVITATIONS_ROUTE, [
+                'invitations' => [
+                    [
+                        'email' => 'invitee@example.com',
+                        'role' => 'user',
+                        'message' => 'Welcome!',
+                    ],
+                ],
+            ])
+            ->assertOk();
+
+        $this->assertDatabaseHas('invitations', [
+            'email' => 'invitee@example.com',
+            'role' => 'user',
+            'message' => 'Welcome!',
+            'invited_by' => $user->id,
+        ]);
+    }
+
+    public function test_invitation_email_link_includes_invitee_email_and_token(): void
+    {
+        Mail::fake();
+        $owner = User::factory()->create(['role' => 'owner']);
+
+        app(SendInvitationsService::class)->sendInvitations([
+            ['email' => self::INVITATION_EMAIL, 'role' => 'user'],
+        ], $owner);
+
+        Mail::assertQueued(InvitationMail::class, function (InvitationMail $mail): bool {
+            $query = [];
+            parse_str((string) parse_url($mail->invitationLink, PHP_URL_QUERY), $query);
+
+            return ($query['email'] ?? null) === self::INVITATION_EMAIL
+                && str_contains($mail->invitationLink, '#token=');
+        });
     }
 
     public function test_admin_can_list_organization_invitations_without_tokens(): void
@@ -104,245 +122,207 @@ class InvitationsTest extends TestCase
             ->assertForbidden();
     }
 
-
-
-
-    // TEST 1: caso felice — token valido
-    public function test_accept_invitation_with_valid_token(): void
-
+    public function test_valid_invitation_token_redirects_to_signup(): void
     {
         $user = User::factory()->create();
-        $invitation = Invitation::factory()->create([
-            'token' => 'valid-token-abc123',
-            'user_id' => $user->id
+        $invitation = $this->createInvitationWithPlainToken(self::PLAIN_TOKEN, [
+            'user_id' => $user->id,
         ]);
 
-        $response = $this->actingAs($user)->postJson("/api/invitations/{$invitation->token}/accept");
-
-        $response->assertStatus(200);
+        $this->actingAs($user)
+            ->postJson('/api/invitations/' . self::PLAIN_TOKEN . '/accept')
+            ->assertRedirect($this->signupUrl($invitation, self::PLAIN_TOKEN));
     }
 
-    // // TEST 2: token inesistente → 404
-     public function test_accept_invitation_with_invalid_token_returns_404(): void
-     {
-        $user = User::factory()->create();
-        
-         $response = $this->actingAs($user)->postJson('/api/invitations/token-che-non-esiste/accept');
-
-         $response->assertStatus(404);
-     }
-
-     // TEST 3: verifica che l'invito sia marcato come accettato nel DB
-     public function test_invitation_is_marked_as_accepted_in_database(): void
-     {
+    public function test_invalid_invitation_token_returns_not_found(): void
+    {
         $user = User::factory()->create();
 
-         $invitation = Invitation::factory()->create([
-             'token'      => 'valid-token-abc123',
-             'accepted_at' => null,
-         ]);
+        $this->actingAs($user)
+            ->postJson('/api/invitations/unknown-token/accept')
+            ->assertNotFound();
+    }
 
-         $this->actingAs($user)->postJson("/api/invitations/{$invitation->token}/accept");
+    public function test_already_accepted_invitation_cannot_be_accepted_again(): void
+    {
+        $user = User::factory()->create();
+        $this->createInvitationWithPlainToken(self::PLAIN_TOKEN, [
+            'user_id' => $user->id,
+            'status' => 'accepted',
+            'accepted_at' => now(),
+        ]);
 
-         $this->assertNotNull($invitation->fresh()->accepted_at);
-     }
+        $this->actingAs($user)
+            ->postJson('/api/invitations/' . self::PLAIN_TOKEN . '/accept')
+            ->assertUnprocessable()
+            ->assertJson(['message' => 'This invitation has already been accepted.']);
+    }
 
-     // TEST 4: accettare due volte lo stesso invito → 422 o 409
-     public function test_cannot_accept_already_accepted_invitation(): void
-     {
-            $user = User::factory()->create();
-         $invitation = Invitation::factory()->create([
-             'token'       => 'already-used-token',
-             'accepted_at' => now(),
-         ]);
+    public function test_expired_invitation_token_is_rejected(): void
+    {
+        $user = User::factory()->create();
+        $this->createInvitationWithPlainToken('expired-token', [
+            'user_id' => $user->id,
+            'expires_at' => now()->subDay(),
+        ]);
 
-         $response = $this->actingAs($user)->postJson("/api/invitations/{$invitation->token}/accept");
+        $this->actingAs($user)
+            ->postJson('/api/invitations/expired-token/accept')
+            ->assertUnprocessable()
+            ->assertJson(['message' => 'Invitation expired']);
+    }
 
-         $response->assertStatus(422);
-     }
+    public function test_signed_invitation_link_redirects_without_accepting_invitation(): void
+    {
+        $invitation = $this->createInvitationWithPlainToken(self::PLAIN_TOKEN, [
+            'email' => 'invitee@example.com',
+        ]);
+        $signedUrl = URL::temporarySignedRoute(
+            'invitations.accept',
+            now()->addDays(2),
+            ['token' => self::PLAIN_TOKEN],
+        );
 
-     // TEST 5: token scaduto → 422
-public function test_expired_token_is_rejected(): void
-{
-    $user = User::factory()->create();
-    $invitation = Invitation::factory()->create([
-        'token'      => 'expired-token',
-        'user_id'    => $user->id,
-        'status'     => 'pending',
-        'expires_at' => now()->subDay(),
-    ]);
+        $this->get($signedUrl)
+            ->assertRedirect($this->signupUrl($invitation, self::PLAIN_TOKEN));
 
-    $this->actingAs($user)
-         ->postJson('/api/invitations/expired-token/accept')
-         ->assertStatus(422)
-         ->assertJson(['message' => 'Invitation expired']);
-}
+        $this->assertDatabaseHas('invitations', [
+            'id' => $invitation->id,
+            'status' => 'pending',
+        ]);
+    }
 
- // TEST 6: accettazione restituisce redirect e dati invitation
- public function test_acceptance_returns_redirect_to_register(): void
- {
-     $user = User::factory()->create();
-     $invitation = Invitation::factory()->create([
-         'token'   => 'valid-token-abc123',
-         'user_id' => $user->id,
-         'status'  => 'pending',
-         'email'   => 'invitato@example.com',
-     ]);
+    public function test_registration_with_invalid_token_is_rejected(): void
+    {
+        $this->postJson('/api/register-invitation', [
+            'token' => 'unknown-token',
+            'email' => 'invitee@example.com',
+            'name' => 'Invitee',
+            'password' => self::TEST_PASSWORD,
+            'password_confirmation' => self::TEST_PASSWORD,
+        ])
+            ->assertUnprocessable()
+            ->assertJson(['message' => 'Invitation not found or already used.']);
+    }
 
-     $this->actingAs($user)
-          ->postJson('/api/invitations/valid-token-abc123/accept')
-          ->assertStatus(200)
-          ->assertJsonStructure([
-              'message',
-              'redirect_to',
-              'invitation' => ['email', 'role'],
-          ]);
- }
+    public function test_registration_with_wrong_email_is_rejected(): void
+    {
+        $this->createInvitationWithPlainToken(self::PLAIN_TOKEN, [
+            'email' => 'right@example.com',
+        ]);
 
-  // TEST 7: registrazione con email sbagliata → 403
-  public function test_registration_with_wrong_email_is_rejected(): void
-  {
+        $this->postJson('/api/register-invitation', [
+            'token' => self::PLAIN_TOKEN,
+            'email' => 'wrong@example.com',
+            'name' => 'Invitee',
+            'password' => self::TEST_PASSWORD,
+            'password_confirmation' => self::TEST_PASSWORD,
+        ])
+            ->assertUnprocessable()
+            ->assertJson(['message' => "Email doesn't match the invitation."]);
+    }
 
-  $rightEmail = 'giusto@example.com';
-  
-      Invitation::factory()->create([
-          'token'    => 'valid-token',
-          'status'   => 'pending',
-          'email'    => $rightEmail,
-          'expires_at' => now()->addDays(2),
-      ]);
+    public function test_registration_rejects_expired_invitation(): void
+    {
+        $this->createInvitationWithPlainToken(self::PLAIN_TOKEN, [
+            'email' => 'invitee@example.com',
+            'expires_at' => now()->subDay(),
+        ]);
 
-      $user = User::factory()->create();
+        $this->postJson('/api/register-invitation', [
+            'token' => self::PLAIN_TOKEN,
+            'email' => 'invitee@example.com',
+            'name' => 'Invitee',
+            'password' => self::TEST_PASSWORD,
+            'password_confirmation' => self::TEST_PASSWORD,
+        ])
+            ->assertUnprocessable()
+            ->assertJson(['message' => 'Invitation expired']);
+    }
 
-      $this->postJson('api/register-invitation', [
-          'token'    => 'valid-token',
-          'email'    => 'sbagliato@example.com',
-          'name'     => 'Mario',
-          'password' => 'G7#mK2!pQ9$vL4@',
-          'password_confirmation' => 'G7#mK2!pQ9$vL4@',
-      ])
-      ->assertStatus(422)
-      ->assertJson(['message' => "Email doesn't match the invitation."]);
-  }
+    public function test_registration_with_valid_invitation_creates_user_and_accepts_invitation(): void
+    {
+        $email = 'invitee@example.com';
+        $invitation = $this->createInvitationWithPlainToken(self::PLAIN_TOKEN, [
+            'email' => $email,
+        ]);
 
- // TEST 8: registrazione corretta → utente creato
- public function test_registration_with_correct_email_creates_user(): void
- {
-    $rightEmail = 'giusto@example.com';
-     Invitation::factory()->create([
-         'token'    => 'valid-token',
-         
-         'email'    => $rightEmail,
-         'expires_at' => now()->addDays(2),
-     ]);
+        $this->postJson('/api/register-invitation', [
+            'token' => self::PLAIN_TOKEN,
+            'email' => $email,
+            'name' => 'New Member',
+            'password' => self::TEST_PASSWORD,
+            'password_confirmation' => self::TEST_PASSWORD,
+        ])
+            ->assertCreated()
+            ->assertJsonStructure(['user' => ['id', 'name', 'email']]);
 
-     $this->postJson('/api/register-invitation', [
-         'token'    => 'valid-token',
-         'email'    => 'giusto@example.com',
-         'name'     => 'Mario Rossi',
-         'password' => 'G7#mK2!pQ9$vL4@',
-         'password_confirmation' => 'G7#mK2!pQ9$vL4@',
-     ])
-     ->assertStatus(201)
-     ->assertJsonStructure(['user' => ['id', 'name', 'email']]);
+        $this->assertDatabaseHas('users', [
+            'email' => $email,
+            'organization_id' => $invitation->organization_id,
+        ]);
+        $this->assertNotNull($invitation->fresh()->accepted_at);
+        $this->assertSame('accepted', $invitation->fresh()->status);
+    }
 
-     $this->assertDatabaseHas('users', ['email' => 'giusto@example.com']);
- }
+    public function test_invitation_acceptance_flow_completes_only_after_valid_registration(): void
+    {
+        $inviter = User::factory()->create();
+        $email = 'newmember@example.com';
+        $invitation = $this->createInvitationWithPlainToken('flow-token-123', [
+            'organization_id' => $inviter->organization_id,
+            'invited_by' => $inviter->id,
+            'user_id' => $inviter->id,
+            'email' => $email,
+            'role' => 'user',
+        ]);
+        $signedUrl = URL::temporarySignedRoute(
+            'invitations.accept',
+            now()->addDays(7),
+            ['token' => 'flow-token-123'],
+        );
 
- public function test_invitation_link_redirects_without_marking_it_accepted(): void
- {
-     $invitation = Invitation::factory()->create([
-         'token' => 'link-token-123',
-         'status' => 'pending',
-         'expires_at' => now()->addDays(2),
-         'email' => 'invitee@example.com',
-     ]);
+        $this->get($signedUrl)
+            ->assertRedirect($this->signupUrl($invitation, 'flow-token-123'));
 
-     $url = URL::temporarySignedRoute(
-        'invitations.accept',
-        now()->addDays(2),
-        ['token' => $invitation->token]
-    );
+        $this->assertDatabaseHas('invitations', [
+            'id' => $invitation->id,
+            'status' => 'pending',
+        ]);
 
-    $this->from('/')->get($url)
-        ->assertRedirectContains('/signup?token=' . $invitation->token)
-        ->assertStatus(302);
+        $this->postJson('/api/register-invitation', [
+            'token' => 'flow-token-123',
+            'name' => 'New Member',
+            'email' => $email,
+            'password' => self::TEST_PASSWORD,
+            'password_confirmation' => self::TEST_PASSWORD,
+        ])
+            ->assertCreated()
+            ->assertJsonPath('user.email', $email)
+            ->assertJsonPath('user.organization_id', $invitation->organization_id);
 
-     $this->assertDatabaseHas('invitations', [
-         'token' => 'link-token-123',
-         'status' => 'pending',
-     ]);
- }
+        $newUser = User::where('email', $email)->firstOrFail();
 
- public function test_registration_requires_a_pending_valid_invitation(): void
- {
-     $invitation = Invitation::factory()->create([
-         'token' => 'pending-valid-token',
-         'status' => 'pending',
-         'email' => 'giusto@example.com',
-         'expires_at' => now()->subDay(),
-     ]);
+        $this->assertDatabaseHas('invitations', [
+            'id' => $invitation->id,
+            'status' => 'accepted',
+            'user_id' => $newUser->id,
+        ]);
+    }
 
-     $this->postJson('/api/register-invitation', [
-         'token' => 'pending-valid-token',
-         'email' => 'giusto@example.com',
-         'name' => 'Luigi Verdi',
-         'password' => 'G7#mK2!pQ9$vL4@',
-         'password_confirmation' => 'G7#mK2!pQ9$vL4@',
-     ])
-     ->assertStatus(422)
-     ->assertJson(['message' => 'Invitation expired']);
- }
+    private function createInvitationWithPlainToken(
+        string $plainToken,
+        array $attributes = [],
+    ): Invitation {
+        return Invitation::factory()->create(array_merge($attributes, [
+            'token' => hash('sha256', $plainToken),
+        ]));
+    }
 
- public function test_invitation_acceptance_flow_completes_registration_only_after_valid_signup(): void
- {
-     $inviter = User::factory()->create();
-     $invitation = Invitation::factory()->create([
-         'organization_id' => $inviter->organization_id,
-         'invited_by' => $inviter->id,
-         'user_id' => $inviter->id,
-         'email' => 'newmember@example.com',
-         'role' => 'user',
-         'status' => 'pending',
-         'token' => 'flow-token-123',
-         'expires_at' => now()->addDays(3),
-         'accepted_at' => null,
-     ]);
-
-     $signedUrl = URL::temporarySignedRoute(
-         'invitations.accept',
-         now()->addDays(3),
-         ['token' => $invitation->token]
-     );
-
-     $this->get($signedUrl)
-         ->assertRedirectContains('/signup?token=' . $invitation->token)
-         ->assertStatus(302);
-
-     $this->assertDatabaseHas('invitations', [
-         'token' => 'flow-token-123',
-         'status' => 'pending',
-     ]);
-
-     $this->postJson('/api/register-invitation', [
-         'token' => 'flow-token-123',
-         'name' => 'New Member',
-         'email' => 'newmember@example.com',
-         'password' => 'G7#mK2!pQ9$vL4@',
-         'password_confirmation' => 'G7#mK2!pQ9$vL4@',
-     ])->assertStatus(201)
-       ->assertJsonPath('user.email', 'newmember@example.com')
-       ->assertJsonPath('user.organization_id', $invitation->organization_id);
-
-     $this->assertDatabaseHas('users', [
-         'email' => 'newmember@example.com',
-         'organization_id' => $invitation->organization_id,
-     ]);
-
-     $this->assertDatabaseHas('invitations', [
-         'token' => 'flow-token-123',
-         'status' => 'accepted',
-         'user_id' => User::where('email', 'newmember@example.com')->first()->id,
-     ]);
- }
+    private function signupUrl(Invitation $invitation, string $plainToken): string
+    {
+        return self::FRONTEND_URL
+            . '/signup?email=' . urlencode($invitation->email)
+            . '#token=' . urlencode($plainToken);
+    }
 }

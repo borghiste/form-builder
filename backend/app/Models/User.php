@@ -98,25 +98,16 @@ class User extends Authenticatable implements MustVerifyEmail
         return in_array($this->role, ['owner', 'admin']);
     }
 
-    public function isEditor(): bool
-    {
-        return $this->role === 'editor';
-    }
+    
 
     public function isUser(): bool
     {
         return $this->role === 'user';
     }
 
-    public function canManageTeam(): bool
-    {
-        return $this->isAdmin();
-    }
+  
 
-    public function canManageBilling(): bool
-    {
-        return $this->isOwner();
-    }
+  
 
     public function canCreateForms(): bool
     {
