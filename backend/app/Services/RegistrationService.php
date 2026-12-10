@@ -32,7 +32,7 @@ class RegistrationService
                 // Legge il piano scelto, default 'free'.
                 // Viene usato per determinare i limiti dall'apposito config.
                 // -----------------------------------------------------------
-                $plan = $data['plan'] ?? 'free';
+               ;
 
                 // -----------------------------------------------------------
                 // SUBDOMAIN UNIVOCO
@@ -55,8 +55,8 @@ class RegistrationService
 
                 // -----------------------------------------------------------
                 // CREAZIONE ORGANIZATION
-                // max_users e max_forms vengono letti da config/plans.php
-                // in base al piano scelto, con fallback a 3.
+                // 
+                
                 //
         
                 // -----------------------------------------------------------
@@ -64,9 +64,7 @@ class RegistrationService
                     'name'          => $data['organization_name'],
                     'subdomain'     => $subdomain,
                     'slug'          => $subdomain,
-                    'max_users'     => config("plans.{$plan}.max_users", 3),
-                    'max_forms'     => config("plans.{$plan}.max_forms", 3),
-                    'trial_ends_at' => now()->addDays(14),
+              
                 ]);
 
                 // -----------------------------------------------------------
@@ -122,7 +120,6 @@ class RegistrationService
             // L'eccezione viene rilanciata perché spetta al chiamante
             // ---------------------------------------------------------------
             Log::error('Registration failed', [
-                'email' => $data['email'] ?? 'unknown',
                 'error' => $e->getMessage(),
             ]);
 

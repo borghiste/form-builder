@@ -13,7 +13,7 @@ describe('Invitation registration flow', () => {
       organization_name: '',
       password: '',
       password_confirmation: '',
-      acceptedTerms: false,
+      accepted_terms: false,
       token: '',
       loading: false,
       error: null,
@@ -23,6 +23,12 @@ describe('Invitation registration flow', () => {
   });
 
   it('reads the invite token from the URL and submits the invitation registration form', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/signup?email=newmember@example.com#token=invite-token-456',
+    );
+
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
@@ -35,7 +41,7 @@ describe('Invitation registration flow', () => {
     render(
       <MemoryRouter
         initialEntries={[
-          '/signup?token=invite-token-456&email=newmember@example.com',
+          '/signup?email=newmember@example.com',
         ]}
       >
         <Routes>
@@ -44,12 +50,10 @@ describe('Invitation registration flow', () => {
       </MemoryRouter>,
     );
 
-    await userEvent.type(screen.getByLabelText(/full name/i), 'New Member');
-    await userEvent.clear(screen.getByLabelText(/email/i));
-    await userEvent.type(
-      screen.getByLabelText(/email/i),
+    expect(screen.getByLabelText(/email/i)).toHaveValue(
       'newmember@example.com',
     );
+    await userEvent.type(screen.getByLabelText(/full name/i), 'New Member');
     await userEvent.type(screen.getByLabelText(/company name/i), 'Acme');
     await userEvent.type(
       screen.getAllByLabelText(/password/i)[0],
@@ -75,9 +79,11 @@ describe('Invitation registration flow', () => {
             email: 'newmember@example.com',
             password: 'password123',
             password_confirmation: 'password123',
+            accepted_terms: true,
           }),
         }),
       );
     });
+    expect(window.location.hash).toBe('');
   });
 });

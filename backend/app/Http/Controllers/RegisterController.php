@@ -16,6 +16,7 @@ class RegisterController extends Controller
         protected RegistrationService $registrationService
     ) {}
 
+    
     public function register(Request $request)
     {
         $data = $request->validate([
@@ -27,7 +28,8 @@ class RegisterController extends Controller
         ]);
 
         try {
-            $result = $this->registrationService->registration($data, $request);
+            
+            $result = $this->registrationService->registration($data);
 
             return response()->json([
                 'message' => 'Registration successful. Please check your email for verification.',
@@ -44,7 +46,7 @@ class RegisterController extends Controller
         $validated = $request->validate([
             'token' => 'required|string',
             'name' => 'required|string',
-            'email' => 'required|email',
+            'email' => 'required|email|unique:users,email',
             'password' => [
                 'required',
                 'string',
@@ -56,10 +58,11 @@ class RegisterController extends Controller
                     ->symbols()
                     ->uncompromised(),
             ],
+            'accepted_terms' => 'required|boolean',
         ]);
 
         $user = DB::transaction(function () use ($validated) {
-            $invitation = Invitation::where('token', $validated['token'])
+            $invitation = Invitation::where('token', hash('sha256', $validated['token']))
                 ->where('status', 'pending')
                 ->lockForUpdate()
                 ->first();

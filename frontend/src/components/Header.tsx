@@ -89,6 +89,7 @@ export default function Header() {
       <Container maxWidth='xl'>
         <Toolbar disableGutters>
           {/* Logo / Brand - Desktop */}
+          
           <Typography
             variant='h5'
             component='a'
@@ -108,7 +109,13 @@ export default function Header() {
           </Typography>
 
           {/* Menu Mobile */}
-          <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }}>
+          <Box
+            sx={{
+              flexGrow: { xs: 0, md: 1 },
+              display: { xs: 'flex', md: 'none' },
+              order: { xs: 3, md: 1 },
+            }}
+          >
             <IconButton
               size='large'
               aria-label='menu di navigazione'
@@ -167,7 +174,9 @@ export default function Header() {
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              marginRight: ' 10rem',
+              flexGrow: { xs: 1, md: 0 },
+              marginRight: 0,
+              order: { xs: 2, md: 0 },
             }}
           >
             {/* Logo / Brand - Mobile */}
@@ -183,6 +192,7 @@ export default function Header() {
                 letterSpacing: '.2rem',
                 color: 'text.primary',
                 textDecoration: 'none',
+                justifyContent: 'center',
               }}
             >
               PickForm
@@ -225,6 +235,7 @@ export default function Header() {
               display: 'flex',
               alignItems: 'center',
               gap: 1,
+              order: { xs: 1, md: 3 },
             }}
           >
             <LightModeIcon

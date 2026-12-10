@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 // COMPONENTS
@@ -16,23 +16,18 @@ import {
 // STORE
 import { useRegistration } from '../stores/useRegistrationStore';
 
-type RegisterFormData = {
-  owner_name: string;
-  email: string;
-  organization_name: string;
-  password: string;
-  password_confirmation: string;
-  acceptedTerms: boolean;
-};
-
 export default function RegistrationForm() {
   const [searchParams] = useSearchParams();
-  const invitationToken = searchParams.get('token');
+  const [invitationToken] = useState(() =>
+    new URLSearchParams(window.location.hash.slice(1)).get('token'),
+  );
   const invitationEmail = searchParams.get('email');
+  const invitationOrganizationName = searchParams.get('organization_name');
 
   const {
     owner_name,
     email,
+    organization_name,
     password,
     loading,
     error,
@@ -44,6 +39,17 @@ export default function RegistrationForm() {
   } = useRegistration();
   const navigate = useNavigate();
 
+  useLayoutEffect(() => {
+    const hashParams = new URLSearchParams(window.location.hash.slice(1));
+    if (hashParams.has('token')) {
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}${window.location.search}`,
+      );
+    }
+  }, []);
+
   useEffect(() => {
     if (invitationToken) {
       setField('token', invitationToken);
@@ -52,7 +58,16 @@ export default function RegistrationForm() {
     if (invitationEmail) {
       setField('email', invitationEmail);
     }
-  }, [invitationToken, invitationEmail, setField]);
+
+    if (invitationOrganizationName) {
+      setField('organization_name', invitationOrganizationName);
+    }
+  }, [
+    invitationToken,
+    invitationEmail,
+    invitationOrganizationName,
+    setField,
+  ]);
 
   const [message, setMessage] = useState('');
   const attempt = useRef(0);
@@ -107,13 +122,14 @@ export default function RegistrationForm() {
             error={!!errors?.owner_name}
             helperText={errors?.owner_name}
             fullWidth
-            required
+             required
           />
 
           <TextField
             name='email'
             label='Email'
             type='email'
+            value={invitationEmail ?? email}
 
             onChange={(e) => setField('email', e.target.value)}
             error={!!errors?.email}
@@ -125,7 +141,7 @@ export default function RegistrationForm() {
           <TextField
             name='company'
             label='Company Name'
-
+            value={organization_name}
             onChange={(e) => setField('organization_name', e.target.value)}
             fullWidth
             required

@@ -25,10 +25,9 @@ class Organization extends Model
         'plan|default:free',
         'max_users',
         'max_forms',
-        'max_responses_per_month',
+        
         'settings',
         'is_active',
-        'trial_ends_at',
         'subscription_ends_at',
     ];
 
@@ -36,7 +35,7 @@ class Organization extends Model
         'custom_branding' => 'array',
         'settings' => 'array',
         'is_active' => 'boolean',
-        'trial_ends_at' => 'datetime',
+        
         'subscription_ends_at' => 'datetime',
     ];
 

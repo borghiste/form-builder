@@ -18,11 +18,7 @@ class InvitationController extends Controller
 public function getInvitations(Request $request)
 {
     $user = $request->user();
-    abort_unless(
-        $user->canManageTeam(),
-        403,
-        'Only organization owners and admins can view invitations.'
-    );
+   
     
     $invitations = Invitation::where('organization_id', $user->organization_id)->get();
         
@@ -31,16 +27,12 @@ public function getInvitations(Request $request)
 
 public function sendInvitations(Request $request)
  {
-    abort_unless(
-        $request->user()->canManageTeam(),
-        403,
-        'Only organization owners and admins can send invitations.'
-    );
+ 
 
     $validated = $request->validate([
         'invitations' => 'required|array',
         'invitations.*.email' => 'required|email',
-        'invitations.*.role' => 'required|string',
+        'invitations.*.role' => 'required|required|in:admin,user',
         'invitations.*.message' => 'nullable|string'
     ]);
 
@@ -53,39 +45,44 @@ $request->user());
 
 }
 
-public function acceptInvitation(string $token, Request $request)
-{
-    $invitation = Invitation::where('token', $token)->firstOrFail();
 
-    if ($invitation->accepted_at !== null || $invitation->status === 'accepted') {
-        return response()->json([
-            'message' => 'This invitation has already been accepted.'
-        ], 422);
+public function acceptInvitation(Request $request)
+{
+    $plainToken = $request->route('token')
+        ?? $request->query('token')
+        ?? $request->input('token');
+
+    if (!$plainToken) {
+        abort(404);
+    }
+
+    $invitation = Invitation::where(
+        'token',
+        hash('sha256', $plainToken)
+    )->first();
+
+    if (!$invitation) {
+        abort(404);
+    }
+
+    if ($invitation->status === 'accepted') {
+        abort(422, 'This invitation has already been accepted.');
     }
 
     if (!$invitation->expires_at || $invitation->expires_at->isPast()) {
-        return response()->json([
-            'message' => 'Invitation expired'
-        ], 422);
+        abort(422, 'Invitation expired');
     }
 
-    if ($request->isMethod('post')) {
-        $invitation->markAsAccepted();
+    $frontendUrl = rtrim(
+        config('app.frontend_url') ?: config('app.url'),
+        '/'
+    );
 
-        return response()->json([
-            'message' => 'Invitation accepted successfully.',
-            'redirect_to' => rtrim(config('app.frontend_url') ?: config('app.url'), '/') . '/signup?token=' . urlencode($invitation->token),
-            'invitation' => [
-                'email' => $invitation->email,
-                'role' => $invitation->role,
-            ],
-        ], 200);
-    }
-
-    $frontendUrl = rtrim(config('app.frontend_url') ?: config('app.url'), '/');
-
-    return redirect($frontendUrl . '/signup?token=' . urlencode($invitation->token) . '&email=' . urlencode($invitation->email));
+    return redirect(
+        $frontendUrl
+        . '/signup?email=' . urlencode($invitation->email)
+        . '#token=' . urlencode($plainToken)
+    );
 }
-
 
 }
