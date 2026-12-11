@@ -74,9 +74,11 @@ export default function RegistrationForm() {
 
   async function handleRegistration(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setMessage('');
 
     if (attempt.current >= 5) {
       setMessage('Too many registration attempts. Please try again later.');
+      return;
     }
 
     const response = await register(invitationToken ?? token);
@@ -120,7 +122,7 @@ export default function RegistrationForm() {
 
             onChange={(e) => setField('owner_name', e.target.value)}
             error={!!errors?.owner_name}
-            helperText={errors?.owner_name}
+            helperText={errors?.owner_name?.[0]}
             fullWidth
              required
           />
@@ -143,6 +145,7 @@ export default function RegistrationForm() {
             label='Company Name'
             value={organization_name}
             onChange={(e) => setField('organization_name', e.target.value)}
+            sx={{ display: invitationToken ? 'none' : undefined }}
             fullWidth
             required
           />
@@ -154,7 +157,7 @@ export default function RegistrationForm() {
             id='password'
             onChange={(e) => setField('password', e.target.value)}
             error={!!errors?.password}
-            helperText={errors?.password}
+            helperText={errors?.password?.[0]}
             fullWidth
             required
           />
@@ -166,7 +169,7 @@ export default function RegistrationForm() {
 
             onChange={(e) => setField('password_confirmation', e.target.value)}
             error={!!errors?.password_confirmation}
-            helperText={errors?.password_confirmation}
+            helperText={errors?.password_confirmation?.[0]}
             fullWidth
             required
           />
@@ -201,7 +204,7 @@ export default function RegistrationForm() {
 
           {errors?.accepted_terms && (
             <Typography color='error' variant='body2'>
-              {errors.accepted_terms}
+              {errors.accepted_terms[0]}
             </Typography>
           )}
 
@@ -211,6 +214,26 @@ export default function RegistrationForm() {
             textColor='white'
             type='submit'
           />
+          {error && (
+            <Typography
+              color='error'
+              role='alert'
+              variant='body2'
+              textAlign='center'
+            >
+              {error}
+            </Typography>
+          )}
+          {message && (
+            <Typography
+              color='success.main'
+              variant='body2'
+              textAlign='center'
+              role='status'
+            >
+              {message}
+            </Typography>
+          )}
           <Typography
             variant='body2'
             textAlign='center'

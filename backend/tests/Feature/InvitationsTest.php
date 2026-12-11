@@ -200,6 +200,7 @@ class InvitationsTest extends TestCase
             'name' => 'Invitee',
             'password' => self::TEST_PASSWORD,
             'password_confirmation' => self::TEST_PASSWORD,
+            'accepted_terms' => true,
         ])
             ->assertUnprocessable()
             ->assertJson(['message' => 'Invitation not found or already used.']);
@@ -217,6 +218,7 @@ class InvitationsTest extends TestCase
             'name' => 'Invitee',
             'password' => self::TEST_PASSWORD,
             'password_confirmation' => self::TEST_PASSWORD,
+            'accepted_terms' => true,
         ])
             ->assertUnprocessable()
             ->assertJson(['message' => "Email doesn't match the invitation."]);
@@ -235,6 +237,7 @@ class InvitationsTest extends TestCase
             'name' => 'Invitee',
             'password' => self::TEST_PASSWORD,
             'password_confirmation' => self::TEST_PASSWORD,
+            'accepted_terms' => true,
         ])
             ->assertUnprocessable()
             ->assertJson(['message' => 'Invitation expired']);
@@ -253,9 +256,11 @@ class InvitationsTest extends TestCase
             'name' => 'New Member',
             'password' => self::TEST_PASSWORD,
             'password_confirmation' => self::TEST_PASSWORD,
+            'accepted_terms' => true,
         ])
             ->assertCreated()
-            ->assertJsonStructure(['user' => ['id', 'name', 'email']]);
+            ->assertJsonPath('message', 'Registration successful.')
+            ->assertJsonStructure(['message', 'user' => ['id', 'name', 'email']]);
 
         $this->assertDatabaseHas('users', [
             'email' => $email,
@@ -296,6 +301,7 @@ class InvitationsTest extends TestCase
             'email' => $email,
             'password' => self::TEST_PASSWORD,
             'password_confirmation' => self::TEST_PASSWORD,
+            'accepted_terms' => true,
         ])
             ->assertCreated()
             ->assertJsonPath('user.email', $email)

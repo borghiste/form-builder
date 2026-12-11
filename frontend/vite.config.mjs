@@ -5,6 +5,7 @@ const env = loadEnv(process.env.NODE_ENV, process.cwd());
 
 export default defineConfig({
   root: './src', // Imposta la directory principale del progetto
+  publicDir: '../public',
 
   build: {
     outDir: '../dist', // Imposta la cartella di output

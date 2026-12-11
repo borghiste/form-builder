@@ -106,9 +106,15 @@ export default function Home() {
             flexDirection: { xs: 'column', md: 'row' },
             justifyContent: 'center',
             alignItems: 'center',
+            gap: 4,
           }}
         >
-          <img alt='PickForm preview' src={'https://placehold.co/600x400'} />
+          <img
+            src='/images/form-builder-editor.svg'
+            alt='Anteprima dell’editor PickForm con campi trascinabili'
+            loading='lazy'
+            style={{ width: '100%', maxWidth: 560, height: 'auto' }}
+          />
 
           <Box
             sx={{
@@ -158,7 +164,12 @@ export default function Home() {
             mt: 6,
           }}
         >
-          <img src='https://placehold.co/600x400' alt='' />
+          <img
+            src='/images/form-builder-dashboard.svg'
+            alt='Dashboard PickForm con grafico e risposte raccolte'
+            loading='lazy'
+            style={{ width: '100%', maxWidth: 560, height: 'auto' }}
+          />
           <Box
             sx={{
               display: 'flex',
@@ -196,7 +207,12 @@ export default function Home() {
             mt: 6,
           }}
         >
-          <img src='https://placehold.co/600x400' alt='Beneficio 3' />
+          <img
+            src='/images/form-builder-validation.svg'
+            alt='Editor PickForm con regole di validazione dei campi'
+            loading='lazy'
+            style={{ width: '100%', maxWidth: 560, height: 'auto' }}
+          />
           <Box
             sx={{
               display: 'flex',

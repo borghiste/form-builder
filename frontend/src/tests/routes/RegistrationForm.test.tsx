@@ -165,6 +165,12 @@ describe('RegistrationForm component', () => {
       expect(mockRegister).toHaveBeenCalled();
     });
 
+    expect(
+      await screen.findByText(
+        /Registration successful\. Please check your email for verification\./i,
+      ),
+    ).toBeInTheDocument();
+
     // redirect after 3 seconds
     await act(async () => vi.advanceTimersByTime(3000));
 

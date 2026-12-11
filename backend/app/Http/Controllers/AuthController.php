@@ -53,14 +53,19 @@ class AuthController extends Controller
             ],
         ]);
 
-        $result = $this->registrationService->registration($validated);
-        
+        try {
+            $result = $this->registrationService->registration($validated);
 
-        return response()->json([
-            'message' => 'Registration successful. Please check your email for verification.',
-            'organization' => $result['organization'],
-            'user' => $result['user'],
-        ], 200);
+            return response()->json([
+                'message' => 'Registration successful. Please check your email for verification.',
+                'organization' => $result['organization'],
+                'user' => $result['user'],
+            ], 200);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'message' => 'Registration failed. Please try again later.',
+            ], 500);
+        }
 
     }
 

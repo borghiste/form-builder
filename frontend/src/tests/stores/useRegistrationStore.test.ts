@@ -19,6 +19,7 @@ describe('useRegistrationStore', () => {
       loading: false,
       error: null,
       success: false,
+      errors: {},
     });
   });
 
@@ -79,10 +80,38 @@ describe('useRegistrationStore', () => {
     expect(result.current.success).toBe(false);
   });
 
+  it('stores field validation errors from a failed registration', async () => {
+    const { result } = renderHook(() => useRegistration());
+
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 422,
+      json: async () => ({
+        message: 'The given data was invalid.',
+        errors: {
+          email: ['The email has already been taken.'],
+          password: ['The password confirmation does not match.'],
+        },
+      }),
+    });
+
+    await act(async () => {
+      await result.current.register();
+    });
+
+    expect(result.current.error).toBe('The given data was invalid.');
+    expect(result.current.errors).toEqual({
+      email: ['The email has already been taken.'],
+      password: ['The password confirmation does not match.'],
+    });
+  });
+
   it('uses the invite token and calls the invitation registration endpoint', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ user: { id: 9, email: 'newmember@example.com' } }),
+      json: async () => ({
+        user: { id: 9, email: 'newmember@example.com', name: 'New Member' },
+      }),
     });
     global.fetch = fetchMock as typeof fetch;
 
@@ -94,6 +123,7 @@ describe('useRegistrationStore', () => {
       result.current.setField('email', 'newmember@example.com');
       result.current.setField('password', 'password123');
       result.current.setField('password_confirmation', 'password123');
+      result.current.setField('accepted_terms', true);
     });
 
     await act(async () => {
@@ -110,6 +140,7 @@ describe('useRegistrationStore', () => {
           email: 'newmember@example.com',
           password: 'password123',
           password_confirmation: 'password123',
+          accepted_terms: true,
         }),
       }),
     );
