@@ -23,7 +23,17 @@ class RegisterController extends Controller
             'organization_name' => 'required|string|max:255',
             'owner_name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                Password::min(8)
+                    ->letters()
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols()
+                    ->uncompromised(),
+            ],
             'plan' => 'nullable|string|in:free,pro,enterprise',
         ]);
 
@@ -58,7 +68,7 @@ class RegisterController extends Controller
                     ->symbols()
                     ->uncompromised(),
             ],
-            'accepted_terms' => 'required|boolean',
+            'accepted_terms' => 'required|boolean|accepted',
         ]);
 
         $user = DB::transaction(function () use ($validated) {
@@ -99,6 +109,9 @@ class RegisterController extends Controller
             return $user;
         });
 
-        return response()->json(['user' => $user], 201);
+        return response()->json([
+            'message' => 'Registration successful.',
+            'user' => $user,
+        ], 201);
     }
 }

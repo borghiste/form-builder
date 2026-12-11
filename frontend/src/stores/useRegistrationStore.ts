@@ -83,19 +83,33 @@ export const useRegistration = create<RegistrationState>((set, get) => ({
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
 
       if (!res.ok) {
         set({
           loading: false,
-          errors: data.errors ?? {},
-          error: data.message ?? 'Registration failed',
+          errors: data?.errors ?? {},
+          error:
+            data?.message ??
+            (res.status === 429
+              ? 'Too many registration attempts. Please try again later.'
+              : 'Registration failed. Please try again.'),
         });
         return null;
       }
 
-      set({ loading: false, success: true, error: null });
-      return data;
+      const responseData =
+        isInviteRegistration && !data?.message
+          ? { ...data, message: 'Registration successful.' }
+          : data;
+
+      set({
+        loading: false,
+        success: true,
+        error: null,
+        errors: {},
+      });
+      return responseData;
     } catch (e: any) {
       set({
         loading: false,

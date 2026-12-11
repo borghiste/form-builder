@@ -44,6 +44,10 @@ class RegistrationTest extends TestCase
                      return $mail->hasTo($data['email']);
         });
         $response->assertStatus(200);
+        $response->assertJsonPath(
+            'message',
+            'Registration successful. Please check your email for verification.',
+        );
  
 
     }

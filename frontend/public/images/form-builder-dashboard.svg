@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400" fill="none">
+  <rect width="600" height="400" rx="8" fill="#F2F2F2"/>
+  <rect x="18" y="12" width="564" height="34" rx="3" fill="white" stroke="#D7D7D7"/>
+  <text x="44" y="34" fill="#333333" font-family="Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="2">PickForm</text>
+  <text x="398" y="33" fill="#454545" font-family="Arial, sans-serif" font-size="8" font-weight="700">FORMS</text>
+  <text x="439" y="33" fill="#454545" font-family="Arial, sans-serif" font-size="8" font-weight="700">ENTRIES</text>
+  <text x="490" y="33" fill="#454545" font-family="Arial, sans-serif" font-size="8" font-weight="700">LOGOUT</text>
+  <rect x="18" y="47" width="564" height="341" fill="#F4F4F4"/>
+  <rect x="100" y="75" width="400" height="195" rx="2" fill="white" stroke="#DDDDDD"/>
+  <rect x="100" y="75" width="400" height="35" fill="#FAFAFA"/>
+  <path d="M100 110h400M100 150h400M100 190h400M100 230h400" stroke="#E4E4E4"/>
+  <text x="112" y="97" fill="#444444" font-family="Arial, sans-serif" font-size="8" font-weight="700">Form Name</text>
+  <text x="204" y="97" fill="#444444" font-family="Arial, sans-serif" font-size="8" font-weight="700">Created Time</text>
+  <text x="287" y="97" fill="#444444" font-family="Arial, sans-serif" font-size="8" font-weight="700">Updated Time</text>
+  <text x="375" y="97" fill="#444444" font-family="Arial, sans-serif" font-size="8" font-weight="700">Actions</text>
+  <text x="112" y="134" fill="#444444" font-family="Arial, sans-serif" font-size="8">Customer feedback</text>
+  <text x="204" y="134" fill="#555555" font-family="Arial, sans-serif" font-size="8">2026-12-11</text>
+  <text x="287" y="134" fill="#555555" font-family="Arial, sans-serif" font-size="8">2026-12-11</text>
+  <rect x="366" y="119" width="43" height="20" rx="3" fill="#0645E5"/>
+  <text x="373" y="132" fill="white" font-family="Arial, sans-serif" font-size="6.5" font-weight="700">VIEW/FILL</text>
+  <rect x="414" y="119" width="32" height="20" rx="3" fill="#3D71D9"/>
+  <text x="421" y="132" fill="white" font-family="Arial, sans-serif" font-size="7" font-weight="700">EDIT</text>
+  <rect x="451" y="119" width="40" height="20" rx="3" fill="#D92938"/>
+  <text x="458" y="132" fill="white" font-family="Arial, sans-serif" font-size="7" font-weight="700">DELETE</text>
+  <text x="112" y="174" fill="#777777" font-family="Arial, sans-serif" font-size="8">Registration form</text>
+  <text x="204" y="174" fill="#777777" font-family="Arial, sans-serif" font-size="8">2026-12-10</text>
+  <text x="287" y="174" fill="#777777" font-family="Arial, sans-serif" font-size="8">2026-12-11</text>
+  <rect x="366" y="159" width="43" height="20" rx="3" fill="#0645E5"/>
+  <text x="373" y="172" fill="white" font-family="Arial, sans-serif" font-size="6.5" font-weight="700">VIEW/FILL</text>
+  <rect x="414" y="159" width="32" height="20" rx="3" fill="#3D71D9"/>
+  <text x="421" y="172" fill="white" font-family="Arial, sans-serif" font-size="7" font-weight="700">EDIT</text>
+  <rect x="451" y="159" width="40" height="20" rx="3" fill="#D92938"/>
+  <text x="458" y="172" fill="white" font-family="Arial, sans-serif" font-size="7" font-weight="700">DELETE</text>
+  <rect x="436" y="83" width="54" height="20" rx="3" fill="#F3F3F3" stroke="#DDDDDD"/>
+  <text x="445" y="96" fill="#444444" font-family="Arial, sans-serif" font-size="7" font-weight="700">+ NEW FORM</text>
+  <rect x="436" y="237" width="54" height="20" rx="3" fill="#F3F3F3" stroke="#DDDDDD"/>
+  <text x="449" y="250" fill="#444444" font-family="Arial, sans-serif" font-size="7" font-weight="700">+ INVITE</text>
+  <rect x="146" y="300" width="308" height="48" rx="4" fill="white" stroke="#E1E1E1"/>
+  <text x="167" y="320" fill="#444444" font-family="Arial, sans-serif" font-size="9" font-weight="700">Responses, organized in one place</text>
+  <text x="167" y="336" fill="#777777" font-family="Arial, sans-serif" font-size="8">Review submissions and manage your forms from one dashboard.</text>
+</svg>
