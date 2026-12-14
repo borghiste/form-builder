@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import FormView from '../../components/FormView';
@@ -44,5 +44,25 @@ describe('FormView Component', () => {
     expect(screen.getByRole('combobox', { name: 'Country' })).toBeRequired();
     expect(screen.getByRole('checkbox', { name: /Consent/ })).toBeRequired();
     expect(screen.getByLabelText('Optional')).not.toBeRequired();
+  });
+
+  it('renders select option labels and uses their configured values', async () => {
+    useFormBuilderStore.getState().initializeFormFields([
+      {
+        id: 2,
+        type: 'select',
+        label: 'Country',
+        options: [{ label: 'Italy', value: 'IT' }],
+      },
+    ]);
+
+    render(<FormView entries={{ form_fields: {} }} />);
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Country' }));
+
+    expect(await screen.findByRole('option', { name: 'Italy' })).toHaveAttribute(
+      'data-value',
+      'IT',
+    );
   });
 })

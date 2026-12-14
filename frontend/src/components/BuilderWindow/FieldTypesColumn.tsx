@@ -73,7 +73,7 @@ export const fieldTypes = [
   },
 ];
 
-export default function FieldTypesColumn({ handleDragStart, handleDragEnd }) {
+export default function FieldTypesColumn() {
   return (
     <Box>
       <Typography
@@ -93,8 +93,6 @@ export default function FieldTypesColumn({ handleDragStart, handleDragEnd }) {
             key={field.name}
             Icon={field.icon}
             name={field.name}
-            handleDragStart={handleDragStart}
-            handleDragEnd={handleDragEnd}
             field={field}
           />
         ))}

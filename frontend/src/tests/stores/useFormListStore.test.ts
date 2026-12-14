@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFormListStore } from '../../stores/useFormListStore';
 
-const BACKEND = 'http://localhost';
+const BACKEND = 'http://127.0.0.1:8000';
 
 function resetStore() {
   useFormListStore.setState({

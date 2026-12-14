@@ -94,21 +94,26 @@ public function test_update_form_replaces_its_fields_and_returns_the_updated_for
         'form_fields' => [
             [
                 'label' => 'Email',
-                'type' => 'email',
+                'type' => 'select',
                 'required' => true,
+                'options' => [['label' => 'Italy', 'value' => 'IT']],
             ],
         ],
     ]);
 
     $response->assertOk()
         ->assertJsonPath('form.name', 'Updated form')
-        ->assertJsonPath('form.form_fields.0.label', 'Email');
+    ->assertJsonPath('form.form_fields.0.label', 'Email')
+    ->assertJsonPath(
+        'form.form_fields.0.options',
+        [['label' => 'Italy', 'value' => 'IT']],
+    );
 
     $this->assertDatabaseMissing('form_fields', ['id' => $oldField->id]);
     $this->assertDatabaseHas('form_fields', [
         'form_id' => $form->id,
         'label' => 'Email',
-        'type' => 'email',
+        'type' => 'select',
         'required' => true,
         'order' => 0,
     ]);

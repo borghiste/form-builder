@@ -46,6 +46,12 @@ class InsertNewFormTest extends TestCase
                     'type' => 'number',
                     'required' => false,
                 ],
+                [
+                    'label' => 'Country',
+                    'type' => 'select',
+                    'required' => true,
+                    'options' => [['label' => 'Italy', 'value' => 'IT']],
+                ],
             ],
         ];
 
@@ -56,7 +62,11 @@ class InsertNewFormTest extends TestCase
         $response
             ->assertOk()
             ->assertJsonPath('message', 'form created successfully')
-            ->assertJsonPath('form.name', $formName);
+            ->assertJsonPath('form.name', $formName)
+            ->assertJsonPath(
+                'form.form_fields.2.options',
+                [['label' => 'Italy', 'value' => 'IT']],
+            );
 
         $formId = $response->json('form.id');
 

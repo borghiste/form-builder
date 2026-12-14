@@ -20,10 +20,11 @@ export default async function saveEditedForm(): Promise<void> {
     id: formId,
     name: formName,
     description: formDescription || null,
-    form_fields: formFields.map(({ label, type, required }) => ({
+    form_fields: formFields.map(({ label, type, required, options }) => ({
       label,
       type,
       required: required ?? false,
+      ...(options !== undefined ? { options } : {}),
     })),
   });
 }

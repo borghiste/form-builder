@@ -25,7 +25,7 @@ class SecurityHeadersTest extends TestCase
 
     public function test_secure_responses_include_hsts(): void
     {
-        $response = $this->withServerVariables(['HTTPS' => 'on'])->get('/up');
+        $response = $this->get('https://localhost/up');
 
         $response->assertHeader('Strict-Transport-Security', 'max-age=31536000');
     }
@@ -34,7 +34,7 @@ class SecurityHeadersTest extends TestCase
     {
         config(['app.env' => 'production']);
 
-        $response = $this->get('/up?status=ok');
+        $response = $this->get('http://localhost/up?status=ok');
 
         $response->assertStatus(308);
         $response->assertRedirect('https://localhost/up?status=ok');

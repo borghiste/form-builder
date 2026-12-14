@@ -23,6 +23,8 @@ type Field = {
   label: string;
   type: string;
   required?: boolean;
+  options?: Array<string | { label: string; value: string }>;
+  multiple?: boolean;
   [key: string]: unknown;
 };
 
@@ -82,7 +84,7 @@ const  handleDeleteField = () => {
                 zIndex: 9,
               }}
             >
-              {field.label}
+              {field.label}{' '}
               {!!field.required && (
                 <Box component='span' sx={{ color: 'red' }}>
                   *
@@ -102,19 +104,28 @@ const  handleDeleteField = () => {
 
             {field.type == 'select' && (
               <FormControl fullWidth>
-                <InputLabel id='demo-simple-select-label'>
+                <InputLabel id={`select-label-${field.id}`}>
                   {field.label}
                 </InputLabel>
                 <Select
                   disabled
-                  labelId='demo-simple-select-label'
-                  id='demo-simple-select'
-
+                  labelId={`select-label-${field.id}`}
+                  id={`select-${field.id}`}
                   label={field.label}
+                  multiple={Boolean(field.multiple)}
+                  value={field.multiple ? [] : ''}
                 >
-                  <MenuItem value={10}></MenuItem>
-                  <MenuItem value={20}></MenuItem>
-                  <MenuItem value={30}>Thirty</MenuItem>
+                  {field.options?.map((option, index) => {
+                    const label =
+                      typeof option === 'string' ? option : option.label;
+                    const value =
+                      typeof option === 'string' ? option : option.value;
+                    return (
+                      <MenuItem key={`${value}-${index}`} value={value}>
+                        {label || value}
+                      </MenuItem>
+                    );
+                  })}
                 </Select>
               </FormControl>
             )}

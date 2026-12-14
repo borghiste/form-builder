@@ -11,7 +11,6 @@ import FormView from '../FormView';
 
 // store
 import {
-  type FieldTemplate,
   useFormBuilderStore,
   useFormListStore,
 
@@ -20,12 +19,6 @@ import {
 //utils
 import handleModalClose from '../../utils/handleModalClose';
 import handleSaveForm from '../../utils/handleSaveForm';
-
-
-const DROP_EFFECTS = {
-  COPY: 'copy',
-  MOVE: 'move',
-} as const;
 
 export default function BuilderWindow() {
   const formName = useFormBuilderStore((state) => state.formName);
@@ -39,13 +32,6 @@ export default function BuilderWindow() {
   );
 
   const initializeForm = useFormBuilderStore((state) => state.initializeForm);
-  const startTemplateDrag = useFormBuilderStore(
-    (state) => state.startTemplateDrag,
-  );
-
-  const clearDragState = useFormBuilderStore((state) => state.clearDragState);
-
-
   const updateField = useFormBuilderStore((state) => state.updateField);
  
   const [preview, setPreview] = useState(false);
@@ -58,31 +44,6 @@ export default function BuilderWindow() {
     () => formFields?.find((field) => field.id === selectedFieldId) ?? null,
     [formFields, selectedFieldId],
   );
-
-  const handleDragStart = (
-    e: React.DragEvent,
-    field: FieldTemplate,
-  ) => {
-    startTemplateDrag(field);
-    e.dataTransfer.effectAllowed = DROP_EFFECTS.COPY;
-    e.dataTransfer.setData('text/plain', 'new-field');
-    e.dataTransfer.setData('application/json', JSON.stringify(field));
-  };
-
-
-
-
-
-
-
-  const handleDragEnd = () => {
-    clearDragState();
-  };
-
-
-
-
-
 
   const handleFormNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 
@@ -214,8 +175,7 @@ export default function BuilderWindow() {
                 WebkitOverflowScrolling: 'touch',
               }}
             >
-              <FieldTypesColumn
-                handleDragStart={handleDragStart} />
+              <FieldTypesColumn />
 
               <DropZone />
 

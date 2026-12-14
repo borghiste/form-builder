@@ -12,10 +12,18 @@ class FormField extends Model
         'label',
         'type',
         'required',
+        'options',
         'form_id',
         'order',
         // 'placeholder', 'description',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'options' => 'array',
+        ];
+    }
 
     public function form(){
         return $this->belongsTo(Form::class, 'form_id');

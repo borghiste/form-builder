@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('form_id')->constrained()->onDelete('cascade');
             $table->string('label');
             $table->enum('type', [
-                'text', 'email', 'number', 'tel', 'date', 'time', 
+                'text', 'email', 'number', 'phone', 'date', 'time', 
                 'textarea', 'select', 'radio', 'checkbox', 'file'
             ]);
             $table->string('placeholder')->nullable();
