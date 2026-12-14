@@ -9,6 +9,7 @@ import {
   useFormBuilderStore,
   useEntriesStore,
 } from '../stores/index';
+import type { SelectOption } from '../stores/useFormBuilderStore';
 
 //UTILS
 import handleModalClose from '../utils/handleModalClose';
@@ -35,7 +36,7 @@ interface Field {
   type: string;
   label: string;
   required?: boolean;
-  options?: string[];
+  options?: Array<string | SelectOption>;
 }
 
 type FormFieldRecord = {
@@ -44,7 +45,7 @@ type FormFieldRecord = {
   type: string;
   label: string;
   required?: boolean;
-  options?: string[];
+  options?: Array<string | SelectOption>;
   [key: string]: any;
 };
 
@@ -55,7 +56,7 @@ type RenderProps = {
   onChange?: (event: any) => void;
   disabled?: boolean;
   required?: boolean;
-  options?: string[];
+  options?: Array<string | SelectOption>;
   fullWidth?: boolean;
 };
 
@@ -72,11 +73,16 @@ const renderSelect = (props: RenderProps) => (
       disabled={props.disabled}
       required={props.required}
     >
-      {props.options?.map((option, index) => (
-        <MenuItem key={index} value={option}>
-          {option}
-        </MenuItem>
-      ))}
+      {props.options?.map((option, index) => {
+        const value = typeof option === 'string' ? option : option.value;
+        const label = typeof option === 'string' ? option : option.label;
+
+        return (
+          <MenuItem key={`${value}-${index}`} value={value}>
+            {label || value}
+          </MenuItem>
+        );
+      })}
     </Select>
   </FormControl>
 );

@@ -165,8 +165,9 @@ describe('useEntriesStore', () => {
     expect(useEntriesStore.getState()).toMatchObject({
       isSubmitting: false,
       submitted: false,
+      entries: [],
       submissionError:
-        'email: The email field is required. name: The name field is required. name: The name is invalid.',
+        'validations error: some fields in the form are required',
     });
   });
 

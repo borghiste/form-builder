@@ -2,6 +2,11 @@
 import { nanoid } from 'nanoid';
 import { create } from 'zustand';
 
+export type SelectOption = {
+  label: string;
+  value: string;
+};
+
 export type BuilderField = {
   id: string | number;
   label: string;
@@ -11,6 +16,7 @@ export type BuilderField = {
   required?: boolean;
   placeholder?: string;
   validations?: Record<string, unknown>;
+  options?: Array<string | SelectOption>;
   [key: string]: unknown;
 };
 
@@ -48,7 +54,7 @@ type FormBuilderState = {
   updateField: (
     fieldId: string | number,
     key: string,
-    value: string | boolean | Record<string, unknown>,
+    value: string | boolean | Record<string, unknown> | SelectOption[],
   ) => void;
   deleteField: (fieldId: string | number | null) => void;
 };

@@ -9,6 +9,7 @@ import FormView from '../../components/FormView';
 import { useFormListStore } from '../../stores/useFormListStore';
 import { useModalStore } from '../../stores/useModalStore';
 import { useFormBuilderStore } from '../../stores/useFormBuilderStore';
+import SelectFieldEditor from '../../components/BuilderWindow/SelectFieldEditor';
 
 vi.mock('../../components/FormView', () => ({
   default: () => <div data-testid='form-preview'>Form preview</div>,
@@ -69,6 +70,26 @@ describe('BuilderWindow', () => {
     expect(screen.getByLabelText('Field Label')).toHaveValue('Contact name');
   });
 
+  it('opens the select field editor when a select list is dropped', () => {
+    render(<BuilderWindow />);
+
+    const dataTransfer = {
+      effectAllowed: '',
+      dropEffect: '',
+      setData: vi.fn(),
+    };
+
+    fireEvent.dragStart(
+      screen.getByText('select list').closest('[draggable="true"]')!,
+      { dataTransfer },
+    );
+    fireEvent.drop(screen.getByTestId('fields-list'), { dataTransfer });
+
+    expect(
+      screen.getByRole('dialog', { name: 'Select List Field Editor' }),
+    ).toBeInTheDocument();
+  });
+
   it('closes the modal from the close button', () => {
     useModalStore.setState({ modalOpen: true, modalMode: 'editing' });
     render(<BuilderWindow />);
@@ -77,6 +98,42 @@ describe('BuilderWindow', () => {
 
     expect(useModalStore.getState().modalOpen).toBe(false);
     expect(useModalStore.getState().modalMode).toBeNull();
+  });
+
+  it('shows newly added select options in the editor preview', async () => {
+    useFormBuilderStore.setState({
+      formFields: [
+        {
+          id: 'select-1',
+          label: 'Choose',
+          type: 'select',
+          required: false,
+          options: [],
+        },
+      ],
+    });
+
+    render(
+      <SelectFieldEditor
+        fieldId='select-1'
+        onClose={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add Option' }));
+    fireEvent.change(screen.getAllByPlaceholderText('Label')[0], {
+      target: { value: 'Opzione A' },
+    });
+
+    expect(useFormBuilderStore.getState().formFields[0].options).toEqual([
+      { label: 'Opzione A', value: 'Opzione A' },
+    ]);
+
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+
+    expect(
+      await screen.findByRole('option', { name: 'Opzione A' }),
+    ).toBeInTheDocument();
   });
 
   it('successfully updates the form name and description', () => {

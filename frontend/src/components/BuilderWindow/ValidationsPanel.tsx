@@ -80,6 +80,7 @@ const selectedField = formFields.find((f) => f.id === selectedFieldId) ?? null;
         <TextField
           label='Field Label'
           type='text'
+          value={selectedField.label}
           onChange={(e) => handleSelectedFieldChange('label', e.target.value)}
          
           fullWidth

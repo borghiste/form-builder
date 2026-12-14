@@ -26,7 +26,13 @@ describe('form save utilities', () => {
       name: 'Contact form',
       description: '',
       form_fields: [
-        { id: 'temporary-id', label: 'Email', type: 'email', required: true },
+        {
+          id: 'temporary-id',
+          label: 'Country',
+          type: 'select',
+          required: true,
+          options: [{ label: 'Italy', value: 'IT' }],
+        },
       ],
     });
 
@@ -35,7 +41,14 @@ describe('form save utilities', () => {
     expect(insertForm).toHaveBeenCalledWith({
       name: 'Contact form',
       description: null,
-      form_fields: [{ label: 'Email', type: 'email', required: true }],
+      form_fields: [
+        {
+          label: 'Country',
+          type: 'select',
+          required: true,
+          options: [{ label: 'Italy', value: 'IT' }],
+        },
+      ],
     });
     expect(useFormBuilderStore.getState().formName).toBe('');
     expect(useFormBuilderStore.getState().formFields).toEqual([]);
@@ -64,7 +77,13 @@ describe('form save utilities', () => {
       name: 'Updated form',
       description: 'Updated description',
       form_fields: [
-        { id: 3, label: 'Phone', type: 'tel', required: false },
+        {
+          id: 3,
+          label: 'Country',
+          type: 'select',
+          required: false,
+          options: [{ label: 'Italy', value: 'IT' }],
+        },
       ],
     });
 
@@ -74,7 +93,14 @@ describe('form save utilities', () => {
       id: 12,
       name: 'Updated form',
       description: 'Updated description',
-      form_fields: [{ label: 'Phone', type: 'tel', required: false }],
+      form_fields: [
+        {
+          label: 'Country',
+          type: 'select',
+          required: false,
+          options: [{ label: 'Italy', value: 'IT' }],
+        },
+      ],
     });
   });
 });

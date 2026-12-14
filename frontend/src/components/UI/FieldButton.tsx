@@ -1,19 +1,39 @@
 import React from 'react';
 //MUI
-import { Box, Typography, Paper } from '@mui/material';
+import { Typography, Paper } from '@mui/material';
+import {
+  useFormBuilderStore,
+  type FieldTemplate,
+} from '../../stores';
 
 export default function FieldButton({
-  handleDragStart,
-  handleDragEnd,
   field,
   Icon,
   name,
+}: {
+  field: FieldTemplate;
+  Icon: React.ElementType;
+  name: string;
 }) {
+  const startTemplateDrag = useFormBuilderStore(
+    (state) => state.startTemplateDrag,
+  );
+  const clearDragState = useFormBuilderStore(
+    (state) => state.clearDragState,
+  );
+
+  const handleDragStart = (event: React.DragEvent) => {
+    startTemplateDrag(field);
+    event.dataTransfer.effectAllowed = 'copy';
+    event.dataTransfer.setData('text/plain', 'new-field');
+    event.dataTransfer.setData('application/json', JSON.stringify(field));
+  };
+
   return (
     <Paper
       draggable
-      onDragStart={(e) => handleDragStart(e, field)}
-      onDragEnd={handleDragEnd}
+      onDragStart={handleDragStart}
+      onDragEnd={clearDragState}
       onMouseDown={(e) => (e.currentTarget.style.cursor = 'grabbing')}
       onMouseUp={(e) => (e.currentTarget.style.cursor = 'grab')}
       sx={{

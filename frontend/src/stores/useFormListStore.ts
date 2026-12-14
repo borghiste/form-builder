@@ -1,5 +1,6 @@
 // Manages form records, including fetching, selecting, creating, updating, and deleting forms.
 import { create } from 'zustand';
+import type { SelectOption } from './useFormBuilderStore';
 
 // Define the structure of a form field
 type FormFieldRecord = {
@@ -8,6 +9,7 @@ type FormFieldRecord = {
   type: string;
   required: boolean;
   order?: number;
+  options?: Array<string | SelectOption>;
 };
 
 // Define the structure of a form record
@@ -27,6 +29,7 @@ export type NewFormInput = {
     label: string;
     type: string;
     required?: boolean;
+    options?: Array<string | SelectOption>;
   }>;
 };
 
@@ -39,6 +42,7 @@ export type UpdateFormInput = {
     label: string;
     type: string;
     required?: boolean;
+    options?: Array<string | SelectOption>;
   }>;
 };
 

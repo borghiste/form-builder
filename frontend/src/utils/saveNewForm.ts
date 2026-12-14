@@ -15,10 +15,11 @@ export default async function saveNewForm(): Promise<void> {
   await useFormListStore.getState().insertForm({
     name: formName,
     description: formDescription || null,
-    form_fields: formFields.map(({ label, type, required }) => ({
+    form_fields: formFields.map(({ label, type, required, options }) => ({
       label,
       type,
       required: required ?? false,
+      ...(options !== undefined ? { options } : {}),
     })),
   });
 

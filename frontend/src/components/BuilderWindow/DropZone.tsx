@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Typography } from '@mui/material';
 import DraggableCard from '../UI/DraggableCard';
+import SelectFieldEditor from './SelectFieldEditor';
 
 // store
 import { useFormBuilderStore } from '../../stores/index';
@@ -35,6 +36,10 @@ export default function DropZone() {
   const draggedFieldIndex = useFormBuilderStore(
     (state) => state.draggedFieldIndex,
   );
+  const draggedField = useFormBuilderStore((state) => state.draggedField);
+  const [selectFieldId, setSelectFieldId] = useState<string | number | null>(
+    null,
+  );
 
   const handleFieldDragOver = (e: React.DragEvent, index: number) => {
     handleDragOver(e);
@@ -44,7 +49,13 @@ export default function DropZone() {
 
 
   const handleFieldDrop = (e: React.DragEvent, dropIndex: number) => {
+    const shouldOpenSelectEditor =
+      draggedFieldIndex === null && draggedField?.type === 'select';
+
     handleDrop(e, dropIndex);
+    if (shouldOpenSelectEditor) {
+      setSelectFieldId(useFormBuilderStore.getState().selectedFieldId);
+    }
     setTargetIndex(null);
   };
 
@@ -71,6 +82,10 @@ export default function DropZone() {
         justifyContent: formFields.length === 0 ? 'center' : 'flex-start',
       }}
     >
+      <SelectFieldEditor
+        fieldId={selectFieldId}
+        onClose={() => setSelectFieldId(null)}
+      />
       <Typography>{formName}</Typography>
       <Typography>{formDescription}</Typography>
 

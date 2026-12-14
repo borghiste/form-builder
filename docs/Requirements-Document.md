@@ -208,8 +208,8 @@ Main entities:
 1. The administrator logs into the system.
 2. The administrator opens the admin dashboard.
 3. The administrator reviews submissions.
-4. The administrator filters submissions by form or date.
-5. The administrator marks records as reviewed or exports them when supported.
+
+
 
 ## 8. Invitation Security Requirements
 
@@ -254,7 +254,7 @@ Implementation details and verification instructions are documented in [Protecti
 
 ## 11. Future Extensions
 
-- drag-and-drop field reordering;
+
 - reusable form templates;
 - PDF or HTML export of completed forms;
 - webhooks and email notifications;

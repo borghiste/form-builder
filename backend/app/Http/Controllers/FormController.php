@@ -31,7 +31,8 @@ class FormController extends Controller
             'form_fields'=> 'required|array|min:1', 
             'form_fields.*.label' => 'required|string|max:255',
             'form_fields.*.type' => 'required|string|max:255',
-            'form_fields.*.required' => 'boolean']);
+            'form_fields.*.required' => 'boolean',
+            'form_fields.*.options' => '|array|required_if:form_fields.*.type,select',]);
 
             $user = auth()->user();
 
@@ -47,6 +48,7 @@ class FormController extends Controller
                     'label' => $field['label'],
                     'type' => $field['type'],
                     'required' => $field['required'] ?? false,
+                    'options' => $field['options'] ?? null,
                     'order' => $index,
                 ]);
             }
@@ -70,6 +72,7 @@ class FormController extends Controller
             'form_fields.*.label' => 'required_with:form_fields|string|max:255',
             'form_fields.*.type' => 'required_with:form_fields|string|max:255',
             'form_fields.*.required' => 'sometimes|boolean',
+            'form_fields.*.options' => '|array|required_if:form_fields.*.type,select',
         ]);
 
         $updatedForm = DB::transaction(function () use ($form, $validated) {
@@ -88,6 +91,7 @@ class FormController extends Controller
                         'label' => $field['label'],
                         'type' => $field['type'],
                         'required' => $field['required'] ?? false,
+                        'options' => $field['options'] ?? null,
                         'order' => $index,
                     ]);
                 }
