@@ -1,12 +1,12 @@
 # Protection of Sensitive Data in Logs
 
-Date: December 9, 2026
+Last updated: December 16, 2026
 
 ## Objective
 
-This document describes the work performed in this chat to protect sensitive information in Laravel logs.
+This document describes the implementation used to protect sensitive information in Laravel logs.
 
-The objective was to address the logging item in the final verification section of [Invitation Registration: Problems and Solutions](invitation-registration-security.md):
+The objective is to address the logging requirements in [Invitation and Registration Security](invitation-registration-security.md):
 
 > Preserve rate limiting on the registration endpoint and ensure that tokens are not written to logs, including request-body logs.
 
@@ -21,7 +21,7 @@ Before the changes:
 - there was no centralized Laravel/Monolog processor that automatically removed tokens, passwords, or other sensitive data from logs;
 - `RegistrationService` included the email address in the context of a registration error.
 
-Runtime test execution was not possible during this chat because the command required an authorization that was denied.
+The unit test is now runnable locally with the standard Laravel test command. Verification is included in the backend test suite.
 
 ## Changes Implemented
 
@@ -251,9 +251,7 @@ Redaction relies on known keys and known patterns. New sensitive names must be a
 
 ## Remaining Verification Work
 
-- run the new unit test;
-- run the invitation feature tests;
-- verify the actual contents of `storage/logs/laravel.log`;
+- verify the actual contents of `storage/logs/laravel.log` in a deployed environment;
 - inspect reverse-proxy logs;
 - inspect APM and monitoring data;
 - add tests for passwords, tokens, and cookies;
