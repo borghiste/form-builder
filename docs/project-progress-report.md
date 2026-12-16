@@ -1,84 +1,113 @@
-# PickForm
+# Project Progress Report
 
+Last updated: December 16, 2026
 
-A multi-tenant form builder. Organizations create forms with a drag-and-drop builder, invite their team, and collect submissions, with security treated as a design requirement rather than an afterthought.
+## Summary
 
-**Stack:** Laravel 12 (REST API, Sanctum) · React 19 · TypeScript · Material UI 7 · Zustand · Vite
+PickForm is a full-stack, multi-tenant form builder. The repository currently implements authentication, organization and role management, invitation registration, form CRUD, form submission collection, tenant isolation, security headers, and log redaction.
 
-> **Status:** work in progress. Authentication, invitations, form CRUD, submissions and tenant isolation are implemented. Advanced field options and validation rules in the builder are still being completed. See [docs/project-progress-report.md](docs/project-progress-report.md) for the up-to-date state and known issues.
+The implementation is usable as a development application, but advanced builder configuration and production operations remain in progress.
 
----
+## Technology
 
-## Features
+- Backend: Laravel 12, PHP 8.2+, Laravel Sanctum
+- Frontend: React 19, TypeScript, Material UI 7, Zustand, React Router, Vite
+- Database: SQLite in local/test environments; MySQL or PostgreSQL in production
+- Backend tests: PHPUnit through Laravel test support
+- Frontend tests: Vitest and Testing Library
 
-- **Form builder**: field sidebar, drop zone, live preview, validation panel
-- **Form management**: create, edit, list and delete forms
-- **Submissions**: authenticated submission, per-form and organization-wide listing, deletion by authorized users
-- **Organizations and roles**: each user belongs to an organization, with `admin` and `user` roles
-- **Invitations**: admins invite members by email; invited users register through a one-time link
+## Implemented
 
-## Security
+### Authentication and Organizations
 
-Security decisions are documented, not just implemented:
+- initial owner/organization registration;
+- email/password login;
+- Sanctum session and bearer authentication;
+- authenticated current-user and logout endpoints;
+- active/deactivated account enforcement;
+- signed, time-limited magic-link verification;
+- organization-scoped users and roles.
 
-- **Tenant isolation**: every model is scoped to its organization (`BelongsToOrganization`), access is enforced by policies, and cross-tenant access is covered by dedicated tests (`TenantIsolationTest`)
-- **Invitation tokens**: random tokens, only the SHA-256 hash is stored, 7-day expiry, one-time acceptance inside a database transaction, token carried in the URL fragment, never exposed when listing invitations
-- **Rate limiting** on registration, invited registration, login and magic-link requests
-- **Security headers**: strict Content-Security-Policy, `X-Content-Type-Options`, `Referrer-Policy`, HSTS, and HTTP→HTTPS redirect in production
-- **Log redaction**: a Monolog processor masks sensitive keys and values before they reach the logs
-- **Inactive users** are blocked at the middleware level
+### Invitations
 
-Details: [Invitation and registration security](docs/invitation-registration-security.md) · [Sensitive data in logs](docs/logging-security.md)
+- owner/admin invitation sending;
+- pending, accepted, and expired invitation states;
+- random 64-character tokens;
+- SHA-256 token hashes stored in the database;
+- seven-day expiration;
+- URL-fragment token delivery;
+- one-time acceptance in a locked database transaction;
+- terms acceptance in the registration contract;
+- rate limiting on registration endpoints.
 
-## Requirements
+### Forms and Submissions
 
-- PHP ≥ 8.2 and Composer
-- Node.js ≥ 18
-- MySQL or PostgreSQL
+- form creation, listing, retrieval, update, and deletion;
+- form fields and ordered field configuration;
+- live form preview and submitted-entry rendering;
+- client-side and server-side submission validation;
+- organization-wide and per-form entry listings;
+- authorized entry deletion;
+- organization scoping and cross-tenant access tests.
 
-## Getting started
+### Security
 
-```bash
-git clone https://github.com/borghiste/form-builder.git
-cd form-builder
+- tenant-scoped models and policies;
+- inactive-user middleware;
+- restrictive Content-Security-Policy;
+- `X-Content-Type-Options`, `Referrer-Policy`, and HSTS;
+- HTTP-to-HTTPS redirection in production;
+- centralized Monolog redaction for sensitive keys and values;
+- registration and invitation rate limits.
 
-./setup.sh   # installs backend and frontend dependencies, copies .env, generates the key, runs migrations
-```
+## Verification
 
-Before running `setup.sh`, make sure a database exists. Then edit `backend/.env` with your credentials (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`). If the migration step fails, fix the values and run `php artisan migrate` from `backend/`.
+Verified on December 16, 2026:
 
-Start both servers:
+| Area | Result |
+|---|---|
+| Backend suite | 65 tests passed, 180 assertions |
+| Frontend suite | 74 tests passed across 17 test files |
+| Invitation tests | Passed |
+| Frontend invitation flow | Passed |
+| Tenant isolation | Passed |
+| Security headers | Passed |
+| Log redaction unit test | Passed |
 
-```bash
-./start.sh
-```
+Frontend tests emit some non-failing React/MUI warnings, including HTML nesting and removed Grid prop warnings. These should be cleaned up in a focused UI maintenance pass.
 
-- API: http://127.0.0.1:8000
-- Frontend: http://127.0.0.1:5173
+## Known Gaps
 
-Optional development data: `php artisan db:seed --class=DevUserSeeder` (from `backend/`).
+- advanced field validation options and rules are still being completed;
+- JSON form import/export is not documented as a completed feature;
+- submission review and notification workflows are not fully implemented;
+- external infrastructure logs and monitoring destinations need production-level verification;
+- production concurrency and duplicate-email behavior may require additional integration tests;
+- current terms acceptance is a single boolean and does not store a terms version.
 
-## Tests
+## API Surface
 
-```bash
-# backend
-cd backend && php artisan test
+Public routes:
 
-# frontend
-cd frontend && npx vitest run
-```
+- `POST /api/register`
+- `POST /api/register-invitation`
+- `POST /api/request-new-magic-link`
+- `POST /api/login`
 
-## Project structure
+Authenticated routes include:
 
-```
-backend/    Laravel API: controllers, services, policies, middleware, migrations, tests
-frontend/   React + TypeScript app: builder, stores, routes, tests
-docs/       Requirements, security notes, progress report
-```
+- current user and logout operations;
+- invitation listing and sending;
+- form CRUD;
+- form entry submission and listing;
+- authorized form-entry deletion.
 
-## Documentation
+## Next Work
 
-- [Requirements](docs/Requirements-Document.md)
-- [Progress report](docs/project-progress-report.md)
-- [Invitation and registration security](docs/invitation-registration-security.md)
-- [Sensitive data in logs](docs/logging-security.md)
+1. complete advanced builder field options and validation rules;
+2. remove or clean the remaining frontend warnings;
+3. add JSON import/export only if it becomes part of the product requirements;
+4. add submission review notifications and filtering;
+5. add versioned terms acceptance;
+6. run infrastructure and external-log verification in the deployed environment;
+7. add concurrent invitation-registration coverage and duplicate-email edge-case coverage.

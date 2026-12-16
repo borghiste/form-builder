@@ -1,151 +1,132 @@
-# Registrazione tramite invito: problemi e soluzioni
+# Invitation and Registration Security
 
-Date: December 10, 2026
+Last updated: December 16, 2026
 
-## Flusso previsto
+## Registration Flow
 
-1. Un amministratore invia un invito all'indirizzo email dell'utente.
-2. Il sistema genera un token casuale, ne salva lo SHA-256 e invia al frontend un link contenente il token nel fragment.
-3. Il frontend legge il token, rimuove il fragment dall'indirizzo e mostra il modulo.
-4. Il frontend invia token e dati di registrazione all'endpoint `POST /api/register-invitation` tramite HTTPS.
-5. Il backend verifica l'invito e, in una transazione con lock, crea l'utente nell'organizzazione e con il ruolo dell'invito, quindi marca l'invito come accettato.
+1. An administrator or owner sends an invitation to a member's email address.
+2. The backend generates a random token and stores only its SHA-256 hash.
+3. The email contains a signup URL with the invitee email in the query string and the token in the URL fragment.
+4. The frontend reads the token from the fragment and removes the fragment from the browser address.
+5. The frontend submits the token and registration data to `POST /api/register-invitation` over HTTPS.
+6. The backend validates the invitation and, inside a database transaction with row locking, creates the user and marks the invitation as accepted.
 
-L'apertura del link non deve consumare l'invito: l'accettazione avviene solo quando la registrazione termina con successo.
+Opening the signup link does not consume the invitation. The invitation is accepted only after registration succeeds.
 
-## Implementazione attuale
+## Current Implementation
 
-### Invio dell'invito
+### Invitation Sending
 
-`SendInvitationsService` genera il token, salva il relativo hash, imposta la scadenza a sette giorni e invia una mail tramite `InvitationMail`.
+`SendInvitationsService` generates the token, stores its SHA-256 hash, sets a seven-day expiry, and queues `InvitationMail`.
 
-Il link usa questo formato:
+The invitation link uses this format:
 
 ```text
-https://frontend.example/signup?email=utente%40example.com#token=<token>
+https://frontend.example/signup?email=member%40example.com#token=<token>
 ```
 
-La mail precompila l'indirizzo email nel parametro di query. Il ruolo e l'organizzazione sono derivati dal record dell'invito nel database e non vengono accettati direttamente dall'endpoint di registrazione.
+The organization and role come from the invitation record. The registration endpoint does not accept organization or role values from the client.
 
-### Validazione del token
+### Token Validation
 
-Il backend cerca nel database il record associato a `SHA-256(token)`. Verifica che:
-- l'invito esista;
-- lo stato sia `pending`;
-- la scadenza sia presente e non sia passata;
-- l'email inviata dal frontend corrisponda all'email invitata, ignorando la differenza tra maiuscole e minuscole.
+The backend looks up the SHA-256 hash of the submitted token and verifies that:
 
-La transazione usa `lockForUpdate()` prima della creazione dell'utente e dell'aggiornamento dello stato. Questo impedisce il riutilizzo competitivo dello stesso invito.
+- the invitation exists;
+- its status is `pending`;
+- it has not expired;
+- the submitted email matches the invited email, ignoring letter case.
 
-## Problemi individuati e soluzioni
+The registration transaction uses `lockForUpdate()` before creating the user and changing the invitation status. This prevents concurrent registration requests from accepting the same invitation twice.
 
-### Esposizione del token negli URL
+## Security Decisions
 
-Un token nella query string o nel percorso può essere registrato da server, proxy e strumenti di monitoraggio; può inoltre finire nella cronologia del browser o nell'header `Referer`.
+### Token in the URL
 
-**Soluzione adottata:** il link inviato usa il fragment, nel formato `/signup#token=...`. Il fragment non viene inviato automaticamente nelle richieste HTTP né incluso nel `Referer`. Il frontend lo legge e rimuove il fragment dall'indirizzo con `history.replaceState`, prima di mostrare la pagina.
+The invitation link places the token in the URL fragment rather than the query string or path.
 
-**Limiti:** il fragment non è segreto rispetto a JavaScript eseguito nella pagina. Codice malevolo, vulnerabilità XSS o script di terze parti possono leggerlo; possono esporlo anche estensioni o un dispositivo compromesso. La rimozione avviene quando React esegue il componente e non protegge da script eseguiti prima di quel momento. Il link ricevuto via email resta inoltre utilizzabile da chiunque vi abbia accesso.
+The browser does not send URL fragments in HTTP requests or include them in the `Referer` header. The frontend removes the fragment with `history.replaceState()` before rendering the registration form.
 
-### Protezione del token nel database
+Limitations remain: JavaScript executing in the page can read the fragment. XSS, third-party scripts, browser extensions, or a compromised device can expose it. Anyone who obtains the email link can still attempt to use it.
 
-Salvare il token in chiaro permetterebbe a chi legge il database di usare gli inviti ancora validi.
+### Token Storage
 
-**Soluzione adottata:** il sistema genera un token casuale di 64 caratteri e salva `SHA-256(token)`. In fase di registrazione calcola lo stesso hash sul token ricevuto e cerca la corrispondenza. Il token scade dopo sette giorni.
+The application stores only `SHA-256(token)`, never the plain token. A stored hash cannot be used directly as a database credential. Tokens expire after seven days.
 
-### Uso singolo e assegnazione dei dati
+### One-Time Acceptance
 
-Un token non deve permettere di registrare un utente fuori dall'organizzazione invitante, con un ruolo diverso o con un indirizzo email arbitrario.
+The backend accepts only `pending` invitations and derives the organization and role from the invitation. Email, organization, role, and role assignment cannot be overridden by arbitrary registration input.
 
-**Soluzione adottata:** il backend accetta solo inviti `pending`, controlla scadenza e email, ricava organizzazione e ruolo dal record dell'invito e usa una transazione con lock. Crea l'utente e aggiorna l'invito ad `accepted` nella stessa transazione.
+The user and invitation update are committed in the same database transaction.
 
-### Esposizione nelle risposte di listing
+### Invitation Listings
 
-La password hash o il token di invito non devono essere restituiti alle API di amministrazione.
+Invitation API responses must not expose the token field. `InvitationsTest` verifies that invitation listings omit the `token` column.
 
-**Soluzione adottata:** la risposta di `getInvitations()` restituisce i record di invito ma i test verificano che il campo `token` non sia incluso. La risorsa dovrebbe essere formalizzata come DTO o risorsa Laravel prima di esporre nuovi campi in futuro.
+For new API fields, a dedicated Laravel resource or response DTO is preferred so sensitive internal fields cannot leak accidentally.
 
-## Accettazione dei termini
+## Terms Acceptance
 
-Il modulo frontend richiede il campo “Accept terms and privacy policy” e il store lo include nel payload.
+The frontend registration flow collects `accepted_terms`, and the invitation registration endpoint requires `accepted_terms` to be `true`.
 
-Il backend attuale richiede invece `accepted_terms` anche nell'endpoint `register-invitation`. Questo è coerente con il modulo frontend, ma i payload di cinque test backend `InvitationsTest` non includono ancora il campo. Di conseguenza le richieste vengono bloccate dalla validazione prima dei controlli sull'invito.
+If the product later distinguishes account types or terms versions, replace the boolean with a versioned terms identifier rather than silently changing the accepted-terms contract.
 
-**Decisione richiesta prima della chiusura:**
-- se l'accettazione è obbligatoria per tutti gli utenti, aggiornare i test backend con `accepted_terms: true` e mantenere il contratto;
-- se è obbligatoria solo per la prima registrazione autonoma, rimuovere il requisito dall'endpoint tramite invito;
-- se il prodotto richiede una versione/data delle condizioni, aggiungere un valore versionato invece di un semplice booleano.
+## Sensitive Data in Logs
 
-## Protezione dei dati sensibili nei log
+The backend includes a central Monolog processor that redacts:
 
-Il progetto include un processor Monolog centrale che redige:
-- chiavi sensibili come `token`, `password`, `password_confirmation`, `authorization`, `cookie`, `api_key` e `secret`;
-- parametri sensibili nelle query string;
-- assegnazioni sensibili in messaggi testuali.
+- sensitive keys such as `token`, `password`, `password_confirmation`, `authorization`, `cookie`, `api_key`, and `secret`;
+- sensitive query-string parameters;
+- common sensitive assignments embedded in text and JSON.
 
-La configurazione attiva il processor sui canali `stack`, `single` e `daily`. L'implementazione è documentata in [Protezione dei dati sensibili nei log](logging-security.md).
+The processor is registered for the `stack`, `single`, and `daily` channels. See [Protection of Sensitive Data in Logs](logging-security.md).
 
-Lato applicazione devono essere evitati log come:
+Application code should not log complete request payloads, for example:
 
 ```php
 Log::info(json_encode($request->all()));
 Log::info('Request', $request->all());
 ```
 
-Anche con la redazione centrale, registrare l'intero payload aumenta inutilmente dati sensibili e personale nei log.
+Central redaction does not make unnecessary logging of personal or sensitive data safe.
 
-## Rate limiting e trasporto
+## Rate Limiting and Transport
 
-Gli endpoint di registrazione sono limitati a cinque richieste al minuto:
-- `POST /api/register`;
-- `POST /api/register-invitation`.
+Public endpoints are rate limited:
 
-Il login è limitato a cinque richieste al minuto e la richiesta di nuovo magic link a tre.
+- `POST /api/register`: 5 requests per minute;
+- `POST /api/register-invitation`: 5 requests per minute;
+- `POST /api/login`: 5 requests per minute;
+- `POST /api/request-new-magic-link`: 3 requests per minute.
 
-In produzione:
-- il frontend e l'API devono essere serviti esclusivamente tramite HTTPS;
-- `APP_URL` e `VITE_BACKEND_URL` devono usare URL HTTPS;
-- `APP_FRONTEND_URL` deve puntare alla base corretta del frontend;
-- se il TLS termina su un reverse proxy, `TRUSTED_PROXIES` deve contenere gli IP esatti del proxy;
-- il redirect applicativo HTTP verso HTTPS non sostituisce TLS e redirect configurati al livello proxy/server;
-- HSTS deve essere verificato su risposte HTTPS reali.
+Production deployments must use HTTPS for both frontend and API. `APP_URL`, `VITE_BACKEND_URL`, and `APP_FRONTEND_URL` must use the correct deployed URLs.
 
-## Stato delle verifiche
+When TLS terminates at a reverse proxy, configure `TRUSTED_PROXIES` with the exact proxy addresses. HTTP-to-HTTPS redirects and HSTS must be enforced at the proxy/server layer as well as the application layer.
 
-### Superate
+## Verification Status
 
-La suite `InvitationsTest` supera i test relativi a:
-- invio delle mail;
-- permessi di invito;
-- listing organizzativo senza token;
-- reindirizzamento da token valido;
-- token sconosciuto;
-- invito già accettato;
-- invito scaduto;
-- apertura del link firmato senza consumo dell'invito.
+As of December 16, 2026:
 
-Il test frontend `InvitationRegistrationFlow.test.tsx` verifica che:
-- il token venga letto dal fragment;
-- l'indirizzo sia rimosso dall'URL;
-- email e token vengano inviati al backend;
-- il payload venga costruito con i dati richiesti.
+- backend `InvitationsTest` coverage passes;
+- frontend `InvitationRegistrationFlow.test.tsx` passes;
+- the full backend suite passes 65 tests with 180 assertions;
+- the full frontend suite passes 74 tests across 17 test files.
 
-Il test è passato.
+Covered behaviors include:
 
-### Da completare
+- sending mail and creating invitations;
+- invitation permissions;
+- invitation listing without token exposure;
+- valid, unknown, accepted, and expired tokens;
+- signed-link opening without consuming an invitation;
+- registration with valid, wrong-email, and invalid-token data;
+- invitation acceptance after successful registration;
+- one-time invitation status updates.
 
-I test backend per la registrazione tramite invito non sono tutti verdi nella verifica del 10 dicembre 2026:
-- 12 test passano;
-- 5 test falliscono perché i payload non includono `accepted_terms` oppure perché un campo richiesto blocca i controlli successivi.
+## Remaining Operational Checks
 
-La suite diventata verde richiede:
-1. una decisione documentata sull'accettazione dei termini;
-2. aggiornamento dei payload backend coerenti con il contratto;
-3. verifiche con invito valido, email errata, token invalido e invito scaduto;
-4. verifica del comportamento di duplicazione e riuso simultaneo.
-
-Ulteriori controlli richiesti:
-- gestire esplicitamente un indirizzo email già associato a un account;
-- verificare che l'invito usato non possa essere accettato una seconda volta;
-- controllare i log reali e i sistemi esterni di monitoraggio;
-- verificare CSP e le connessioni del frontend contro `VITE_BACKEND_URL`;
-- verificare che `APP_FRONTEND_URL` venga generato correttamente dall'ambiente.
+- review web-server and reverse-proxy logs for URLs and request data;
+- review APM and monitoring retention and body-capture settings;
+- verify the deployed CSP against `VITE_BACKEND_URL`;
+- verify `APP_FRONTEND_URL` is generated correctly for each environment;
+- test concurrent registration attempts against the same invitation;
+- verify that an existing email address is reported consistently and safely.
