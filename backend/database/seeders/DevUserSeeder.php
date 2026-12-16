@@ -17,6 +17,7 @@ class DevUserSeeder extends Seeder
     {
         $user = User::factory()->create([
             'name' => 'Dev Admin',
+            'role' => 'admin',
             'email' => 'devadmin@example.com',
             'created_at' => now(),
             'updated_at' => now()

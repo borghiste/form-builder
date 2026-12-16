@@ -86,8 +86,8 @@ export default function DropZone() {
         fieldId={selectFieldId}
         onClose={() => setSelectFieldId(null)}
       />
-      <Typography>{formName}</Typography>
-      <Typography>{formDescription}</Typography>
+      <Typography variant='h2'>{formName}</Typography>
+      <Typography variant='body1'>{formDescription}</Typography>
 
       {formFields.length === 0 ? (
         <Box

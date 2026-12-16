@@ -10,11 +10,11 @@ export default function FieldButton({
   field,
   Icon,
   name,
-}: {
+}: Readonly<{
   field: FieldTemplate;
   Icon: React.ElementType;
   name: string;
-}) {
+}>) {
   const startTemplateDrag = useFormBuilderStore(
     (state) => state.startTemplateDrag,
   );
