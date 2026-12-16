@@ -105,6 +105,13 @@ export default function SelectFieldEditor({
     }
   };
 
+  let selectValue: string | string[] = '';
+  if (field?.multiple) {
+    selectValue = Array.isArray(previewValue) ? previewValue : [];
+  } else if (typeof previewValue === 'string') {
+    selectValue = previewValue;
+  }
+
   return (
     <Dialog
       open={Boolean(field)}
@@ -193,7 +200,7 @@ export default function SelectFieldEditor({
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   {options.map((option, index) => (
                     <Box
-                      key={index}
+                      key={option.id}
                       draggable
                       onDragStart={() => setDraggedOptionIndex(index)}
                       onDragOver={(event) => event.preventDefault()}
@@ -344,15 +351,7 @@ export default function SelectFieldEditor({
                       labelId='select-field-preview-label'
                       label="Select an option"
                       multiple={Boolean(field.multiple)}
-                      value={
-                        field.multiple
-                          ? Array.isArray(previewValue)
-                            ? previewValue
-                            : []
-                          : typeof previewValue === 'string'
-                            ? previewValue
-                            : ''
-                      }
+                      value={selectValue}
                       onChange={(event) =>
                         setPreviewValue(event.target.value)
                       }
