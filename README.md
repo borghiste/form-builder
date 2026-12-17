@@ -22,7 +22,7 @@
 - **Front-end:** React, Material UI, Vite
 - **Back-end:** Laravel (REST API)
 - **Database:** MySQL/PostgreSQL (configurable)
-- **Other tools:** Docker for development environment
+
 
 
 
@@ -32,13 +32,12 @@
 
 - Node.js >= 18
 - Composer
-- Docker (optional but recommended)
 - MySQL/PostgreSQL
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/form-builder.git
+git clone https://github.com/borghiste/form-builder.git
 cd form-builder
 
 ```
