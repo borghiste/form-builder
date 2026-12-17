@@ -13,6 +13,9 @@
 ## Node modules 
 /frontend/node_modules/
 
+## dist
+/frontend/dist/
+
 
 # BACKEND
 
@@ -41,3 +44,4 @@ yarn-error.log
 /.zed
 
 
+frontend/dist/
